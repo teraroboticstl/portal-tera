@@ -122,6 +122,7 @@ function InternalLogsContent({ user }) {
                         {format(new Date(log.date + 'T12:00:00'), "d 'de' MMMM, yyyy", { locale: ptBR })}
                       </span>
                     </div>
+                    {log.activity_objective && <p className="text-[#B8BDC7] mb-2 line-clamp-2"><span className="font-medium text-white">Objetivo: </span>{log.activity_objective}</p>}
                     <p className="text-[#F5F7FA] mb-2 line-clamp-2">{log.what_was_done}</p>
                     {log.participants?.length > 0 && (
                       <div className="flex items-center gap-2 text-sm text-[#B8BDC7]">
@@ -196,6 +197,12 @@ function InternalLogsContent({ user }) {
                 </DialogHeader>
                 <div className="space-y-6 mt-4">
                   <RecordAttachments record={viewingLog} />
+                  {viewingLog.activity_objective && (
+                    <div>
+                      <h4 className="font-medium text-[#E10600] mb-2">Objetivo da atividade</h4>
+                      <p className="text-[#B8BDC7] whitespace-pre-wrap break-words">{viewingLog.activity_objective}</p>
+                    </div>
+                  )}
                   {viewingLog.participants?.length > 0 && (
                     <div>
                       <h4 className="font-medium text-[#E10600] mb-2">Participantes</h4>

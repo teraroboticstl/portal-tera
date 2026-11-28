@@ -31,6 +31,7 @@ export default function DailyLogForm({ log = null, onClose, onSuccess, initialPr
     program: defaultProgram,
     log_type: 'Build',
     participants: [],
+    activity_objective: '',
     what_was_done: '',
     decisions_made: '',
     problems_found: '',
@@ -47,6 +48,7 @@ export default function DailyLogForm({ log = null, onClose, onSuccess, initialPr
     program: log.program,
     log_type: log.log_type,
     participants: log.participants || [],
+    activity_objective: log.activity_objective || '',
     what_was_done: log.what_was_done || '',
     decisions_made: log.decisions_made || '',
     problems_found: log.problems_found || '',
@@ -201,7 +203,7 @@ export default function DailyLogForm({ log = null, onClose, onSuccess, initialPr
             <FileText className="w-4 h-4" />
             <span>Rascunho salvo automaticamente</span>
           </div>
-          <button type="button" onClick={() => { setCurrentForm({ date: format(new Date(), 'yyyy-MM-dd'), program: 'FRC', log_type: 'Build', participants: [], what_was_done: '', decisions_made: '', problems_found: '', solutions: '', next_steps: '', evidence_links: [], evidence_images: [] }); clearDraft(); }} className="text-xs underline hover:text-yellow-300">
+          <button type="button" onClick={() => { setCurrentForm({ date: format(new Date(), 'yyyy-MM-dd'), program: defaultProgram, log_type: 'Build', participants: [], activity_objective: '', what_was_done: '', decisions_made: '', problems_found: '', solutions: '', next_steps: '', evidence_links: [], evidence_images: [], video_urls: [] }); clearDraft(); }} className="text-xs underline hover:text-yellow-300">
             Limpar rascunho
           </button>
         </div>
@@ -276,7 +278,19 @@ export default function DailyLogForm({ log = null, onClose, onSuccess, initialPr
       {/* Main Content - Judge Ready Pattern */}
       <div className="bg-[#1A1D24] border border-[#2A2D36] rounded-xl p-4 space-y-4">
         <h3 className="font-bold text-[#E10600]">📋 Registro (Padrão Judge Ready)</h3>
-        
+
+        <div>
+          <Label htmlFor="DailyLog-activity_objective">Objetivo da atividade</Label>
+          <Textarea id="DailyLog-activity_objective"
+            value={currentForm.activity_objective || ''}
+            onChange={(e) => setCurrentForm({ ...currentForm, activity_objective: e.target.value })}
+            placeholder="Qual era o objetivo do trabalho e o resultado que vocês queriam alcançar?"
+            maxLength={3000}
+            className="bg-[#1F222B] border-[#2A2D36] text-white placeholder:text-gray-400 min-h-24"
+          />
+          <p className="mt-1 text-xs text-gray-400">Explique a finalidade da atividade. Ex.: validar a montagem do mecanismo antes dos testes.</p>
+        </div>
+
         <div>
           <Label htmlFor="DailyLog-what_was_done">O que foi feito *</Label>
           <Textarea id="DailyLog-what_was_done"

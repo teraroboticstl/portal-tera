@@ -1,7 +1,7 @@
 const marker='\n[portal_record_v1]\n';
 const fields={
  priorities:['priority_group'],
- daily_logs:['log_type','participants','what_was_done','decisions_made','problems_found','solutions','next_steps','evidence_links','evidence_images','video_urls'],
+ daily_logs:['log_type','participants','activity_objective','what_was_done','decisions_made','problems_found','solutions','next_steps','evidence_links','evidence_images','video_urls'],
  meeting_notes:['participants','agenda','technical_discussions','final_decisions','pending_items','responsible_deadlines','video_urls','evidence_images','evidence_links'],
  prototype_tests:['test_method','what_didnt_work','lessons_learned','improvements','decision_reason','metrics_kpis','evidence_links','evidence_images','video_urls']
 };
@@ -30,7 +30,7 @@ export function decodeRecord(table,row) {
  if(index>=0){try {const extra=JSON.parse(raw.slice(index+marker.length));for(const key of fields[table])if(Object.hasOwn(extra,key))out[key]=listFields.has(key)?list(extra[key]):extra[key];out[column]=raw.slice(0,index);}catch{/* Keep legacy text intact. */}}
  out.program=row.program || row.category || 'Geral';
  if(table==='priorities'&&!['PRECISAMOS','QUEREMOS','SERIA BOM','IGNORAR','SEM CLASSIFICAÇÃO'].includes(out.priority_group))out.priority_group='SEM CLASSIFICAÇÃO';
- if(table==='daily_logs'){out.what_was_done ??= out.content;out.participants ??=[];}
+ if(table==='daily_logs'){out.what_was_done ??= out.content;out.participants ??=[];out.activity_objective=typeof out.activity_objective==='string'?out.activity_objective:'';}
  if(table==='meeting_notes'){out.agenda ??= row.title;out.technical_discussions ??= out.content;out.participants ??= list(row.attendees);}
  return out;
 }

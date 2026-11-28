@@ -29,7 +29,7 @@ function harness(upload){
  const mocks={react,'date-fns':{format:()=> '2026-11-28'},'@/lib/modalities':{RECORD_PROGRAMS:['FRC','FTC','FLL','OBR']},'@/lib/usePageVisibility':{usePageVisibility:()=>({canShowModality:()=>true})},'@/lib/recordUploadErrors':{recordUploadError},'@/api/base44Client':{base44:{integrations:{Core:{UploadFile:upload}},entities:{}}},'@/api/requestDeadline':{requestDeadline:fn=>fn()},'@tanstack/react-query':{useQueryClient:()=>({invalidateQueries(){}}),useMutation:()=>({mutate:value=>saved=value})},'./useDraft':{useDraft:(_key,initial)=>{draft??={...initial,what_was_done:'Original text',evidence_images:['/api/media/old']};return {form:draft,setForm:next=>draft=typeof next==='function'?next(draft):next,clearDraft:stub};}},sonner:{toast:{error:stub,success:stub}},'lucide-react':new Proxy({},{get:()=>stub})};
  const module={exports:{}};vm.runInNewContext(transform(readFileSync(new URL('../src/components/internal/DailyLogForm.jsx',import.meta.url),'utf8'),{transforms:['jsx','imports']}).code,{module,exports:module.exports,require:name=>mocks[name]||new Proxy({},{get:()=>stub})});
  const nodes=tree=>!tree||typeof tree!=='object'?[]:[tree,...React.Children.toArray(tree.props?.children).flatMap(nodes)];
- return {render(){cursor=0;return module.exports.default({});},nodes,draft:()=>draft,saved:()=>saved};
+ return {render(props={}){cursor=0;return module.exports.default(props);},nodes,draft:()=>draft,saved:()=>saved};
 }
 const event=file=>({target:{files:[file],value:file.name}});
 test('actual daily log failure reports the cause, preserves text/attachments and releases upload for retry',async()=>{
@@ -56,4 +56,17 @@ test('real image/video handlers accept the size boundary and keep current edits 
 test('upload errors are safe, specific and never expose arbitrary provider messages',()=>{
  for(const [error,pattern] of [[{code:'GOOGLE_DRIVE_REAUTH_REQUIRED'},/renovada/],[{status:401},/sessão/],[{status:403},/não autorizou/],[{status:413},/4 MB/],[{status:400},/MP4/],[{status:503},/indisponível/],[{name:'AbortError'},/demorou/]])assert.match(recordUploadError({...error,message:'PRIVATE_TOKEN'}),pattern);
  assert.doesNotMatch(recordUploadError({message:'PRIVATE_TOKEN'}),/PRIVATE_TOKEN/);
+});
+
+test('daily log objective can be entered in new records and edited or cleared in historical records',()=>{
+ for(const editing of [false,true]){
+  const h=harness(async()=>({}));const props=editing?{log:{id:'existing',date:'2026-11-28',what_was_done:'Existing work',activity_objective:'Previous goal'}}:{};
+  const objective=()=>h.nodes(h.render(props)).find(n=>n.props.id==='DailyLog-activity_objective');
+  assert.equal(objective().props.value,editing?'Previous goal':'');assert.equal(objective().props.required,undefined);
+  objective().props.onChange({target:{value:'Validar o CAD antes da montagem'}});
+  h.render(props).props.onSubmit({preventDefault(){}});
+  const saved=h.saved();assert.equal((editing?saved.data:saved).activity_objective,'Validar o CAD antes da montagem');
+  objective().props.onChange({target:{value:''}});h.render(props).props.onSubmit({preventDefault(){}});
+  assert.equal((editing?h.saved().data:h.saved()).activity_objective,'');
+ }
 });
