@@ -54,6 +54,16 @@ Após ativação, membros aprovados recebem solicitação no acesso ao portal. O
 
 ## Verificação e publicação
 
+### Correção de cobertura e interface
+
+A publicação inicial da interface não concluiu a importação. Na retomada, os 59 registros foram efetivamente importados pelo painel autenticado; a ausência de fichas não era uma falha de permissão de Técnico. O botão de importação retornou 59 registros processados e a lista passou a apresentar fichas.
+
+A migração incremental `20261129_team_registry_member_coverage.sql` cria fichas para todas as contas de membros aprovados existentes e acrescenta triggers privados nos perfis/níveis do portal para novos membros e aprovações. Nenhum trigger é instalado no Google Auth; contas de login não são criadas a partir da planilha. Os registros não vinculados são preservados. Administradores legados com access_level NULL são reconhecidos corretamente, respeitando a prioridade da restrição Gestão-leitura. As funções auxiliares e a RPC legada continuam sem EXECUTE para usuários.
+
+Status cadastral independente do nível de acesso: Ativo, Ex Membro, Mentor e Membro Visitante. A edição é exclusiva dos mesmos Técnicos/administrador já autorizados; status não promove nem rebaixa contas. Novas fichas começam como Ativo; não se deduz automaticamente o status a partir de comentários ou função no time.
+
+A ficha é aberta em diálogo com rolagem própria. A consulta do editor não faz polling nem recarrega por mudança de foco/conexão, evitando desmontar o formulário e perder edições. Gravações continuam a verificar a identidade, a autorização e a revisão no servidor. A lista preserva sua atualização periódica e passa a exibir totais e paginação explícita. O menu administrativo passa para a lateral no desktop e uma gaveta esquerda no mobile, mantendo as guias, a seleção e as restrições.
+
 Executar testes de cliente, interface, PostgreSQL e lint/build. Antes de aplicar em produção, revisar a migração e confirmar o escopo de acesso a dados pessoais. Não reaplicar migrações antigas. Publicar código somente após verificar HEAD remoto e registrar commit/deployment. A importação real e a ativação dependem do reenvio da planilha válida.
 
 Validação local em 29/11/2026: 314 testes aprovados, zero falhas, zero skipped; lint aprovado; build aprovado com ambiente sintético de desenvolvimento, sem acesso ao banco de produção. A pré-checagem de leitura no Supabase confirmou as funções `portal_access_level()` e `portal_management_reader()` e a ausência de tabela/função de cadastro com esses nomes. Esses resultados não comprovam aplicação da migração nem publicação da nova interface.

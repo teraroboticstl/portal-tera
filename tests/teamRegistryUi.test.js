@@ -17,7 +17,9 @@ function load(file,mocks) {
 }
 const fields=[{key:'full_name',label:'Nome completo',kind:'text',self_fill:true,required:true},{key:'private_notes',label:'Notas técnicas',kind:'textarea',self_fill:false,required:false}];
 const record={id:'synthetic',user_id:null,revision:1,data:{full_name:'<script>escape me</script>',private_notes:'STAFF_ONLY'},emails:['fake@example.test']};
-const baseMocks={react:React,'@tanstack/react-query':{},'@/api/supabaseClient':{supabase:{}},'@/api/teamRegistryClient':{createTeamRegistryClient},'@/lib/teamRegistry':helpers,'@/components/ui/button':{Button}};
+const Container=({children})=>React.createElement('div',null,children);
+const Dialog=({open,children})=>open?React.createElement('section',null,children):null;
+const baseMocks={react:React,'@tanstack/react-query':{},'@/api/supabaseClient':{supabase:{}},'@/api/teamRegistryClient':{createTeamRegistryClient},'@/lib/teamRegistry':helpers,'@/components/ui/button':{Button},'@/components/ui/dialog':{Dialog,DialogContent:Container,DialogTitle:Container,DialogDescription:Container}};
 
 test('management detail has no form, writer, import or linking controls; content is escaped',()=>{
   const {RegistryDetail}=load('src/components/admin/TeamMemberRegistry.jsx',baseMocks);
@@ -27,6 +29,17 @@ test('management detail has no form, writer, import or linking controls; content
   assert.doesNotMatch(html,/<script|<form|type="file"|Salvar ficha|Buscar usuários|Desvincular|Confirmar vínculo/);
   const writer=renderToStaticMarkup(React.createElement(RegistryDetail,{...props,packet:{...props.packet,can_edit:true}}));
   assert.match(writer,/Salvar ficha/);assert.match(writer,/Buscar usuários/);
+  for(const label of ['Ativo','Ex Membro','Mentor','Membro Visitante'])assert.ok(writer.includes(label),label);
+  assert.doesNotMatch(html,/<select/);
+});
+
+test('editing does not poll or remount on window focus while background listing can refresh',()=>{
+  const options=[];
+  const {default:Registry}=load('src/components/admin/TeamMemberRegistry.jsx',{...baseMocks,'@tanstack/react-query':{useQuery:o=>{options.push(o);return {};},useQueryClient:()=>({})}});
+  renderToStaticMarkup(React.createElement(Registry,{user:{id:'tech',access_level:'technician'}}));
+  const editor=options.find(o=>o.queryKey[0]==='team-registry-detail');
+  assert.equal(editor.refetchInterval,false);assert.equal(editor.refetchOnWindowFocus,false);assert.equal(editor.refetchOnReconnect,false);
+  assert.equal(options.find(o=>o.queryKey[0]==='team-registry').refetchInterval,30000);
 });
 
 test('registry list hides data for another identity or an unauthorized refresh',()=>{

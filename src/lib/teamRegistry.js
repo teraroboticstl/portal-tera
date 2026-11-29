@@ -1,5 +1,7 @@
 // UI hints only. The database independently authorizes every operation.
 export const REGISTRY_ADMIN_EMAIL = 'teraroboticstl@gmail.com';
+export const MEMBERSHIP_STATUSES = [['active','Ativo'],['former','Ex Membro'],['mentor','Mentor'],['visitor','Membro Visitante']];
+export const membershipStatusLabel = value => MEMBERSHIP_STATUSES.find(([key])=>key===value)?.[1] || 'Ativo';
 export function canShowTeamRegistry(user) {
   return user?.status === 'approved' && (['technician', 'management_readonly'].includes(user.access_level)
     || user.email?.trim().toLowerCase() === REGISTRY_ADMIN_EMAIL);

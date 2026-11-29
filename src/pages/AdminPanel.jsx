@@ -3,12 +3,10 @@ import { base44 } from '@/api/base44Client';
 import { useNavigate, Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { 
-  Users, Clock, Heart, Cpu, Home, 
-  LogOut, LayoutDashboard, Archive, Shield, 
-  Package, HardDrive 
+  Home, LogOut, LayoutDashboard, Shield
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 
 // Componentes Administrativos Modulares Reestruturados
@@ -23,7 +21,7 @@ import FllSimulatorsManagement from '@/components/admin/FllSimulatorsManagement'
 import MemberPdis from '@/components/internal/MemberPdis';
 import PageVisibilityManagement from '@/components/admin/PageVisibilityManagement';
 import {ManagementRecords} from '@/components/internal/ManagementReadOnly';
-import { Bot } from 'lucide-react';
+import AdminSidebar from '@/components/admin/AdminSidebar';
 import TeamMemberRegistry from '@/components/admin/TeamMemberRegistry';
 import { canShowTeamRegistry } from '@/lib/teamRegistry';
 
@@ -139,7 +137,7 @@ export default function AdminPanel() {
     <div className="min-h-screen bg-[#0B0B0D] text-white">
       {/* Admin Header */}
       <div className="bg-[#111217] border-b border-[#1F222B] px-4 lg:px-8 py-4">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-3">
               <Shield className="w-7 h-7 sm:w-8 sm:h-8 text-[#E10600]" />
@@ -173,52 +171,11 @@ export default function AdminPanel() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto p-4 lg:p-8">
+      <div className="max-w-[1600px] mx-auto p-4 lg:p-8">
         {/* Tabs Principais */}
-        <Tabs value={activeTab === 'member_registry' && !canShowTeamRegistry(user) ? DEFAULT_ADMIN_TAB : activeTab} onValueChange={handleTabChange} defaultValue={DEFAULT_ADMIN_TAB}>
-          <div className="overflow-x-auto pb-2 mb-8">
-            <TabsList className="bg-[#111217] border border-[#1F222B] inline-flex w-auto min-w-full sm:min-w-0 p-1">
-              <TabsTrigger value="pdis" className="data-[state=active]:bg-[#E10600]">Todos os PDIs</TabsTrigger>
-              <TabsTrigger value="management_readonly" className="data-[state=active]:bg-[#E10600]">Gestão-leitura</TabsTrigger>
-              {canShowTeamRegistry(user) && <TabsTrigger value="member_registry" className="data-[state=active]:bg-[#E10600]">Cadastro dos membros</TabsTrigger>}
-              <TabsTrigger value="page_visibility" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                Visibilidade de Páginas
-              </TabsTrigger>
-              <TabsTrigger value="users" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                <Users className="w-4 h-4 mr-1.5" />
-                Usuários
-              </TabsTrigger>
-              <TabsTrigger value="tournament" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                <Clock className="w-4 h-4 mr-1.5" />
-                Torneio
-              </TabsTrigger>
-              <TabsTrigger value="robots" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                <Cpu className="w-4 h-4 mr-1.5" />
-                Robôs
-              </TabsTrigger>
-              <TabsTrigger value="sponsors" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                <Heart className="w-4 h-4 mr-1.5" />
-                Patrocinadores
-              </TabsTrigger>
-              <TabsTrigger value="products" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                <Package className="w-4 h-4 mr-1.5" />
-                Produtos
-              </TabsTrigger>
-              <TabsTrigger value="fll_simulators" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                <Bot className="w-4 h-4 mr-1.5" />Simuladores FLL
-              </TabsTrigger>
-              <TabsTrigger value="ava" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">Cursos</TabsTrigger>
-              <TabsTrigger value="season_close" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                <Archive className="w-4 h-4 mr-1.5" />
-                Encerrar Temporada
-              </TabsTrigger>
-              <TabsTrigger value="google_drive" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
-                <HardDrive className="w-4 h-4 mr-1.5" />
-                Google Drive
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
+        <Tabs orientation="vertical" className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-6" value={activeTab === 'member_registry' && !canShowTeamRegistry(user) ? DEFAULT_ADMIN_TAB : activeTab} onValueChange={handleTabChange} defaultValue={DEFAULT_ADMIN_TAB}>
+          <AdminSidebar user={user} />
+          <section className="min-w-0">
           <TabsContent value="pdis"><MemberPdis all /></TabsContent>
           <TabsContent value="management_readonly"><ManagementRecords user={user}/></TabsContent>
           {canShowTeamRegistry(user) && <TabsContent value="member_registry"><TeamMemberRegistry key={user.id} user={user}/></TabsContent>}
@@ -246,6 +203,7 @@ export default function AdminPanel() {
           <TabsContent value="google_drive">
             <GoogleDriveTestManagement user={user} />
           </TabsContent>
+          </section>
         </Tabs>
       </div>
     </div>

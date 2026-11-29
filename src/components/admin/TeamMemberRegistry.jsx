@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
 import { createTeamRegistryClient } from '@/api/teamRegistryClient';
-import { validateRegistryImport } from '@/lib/teamRegistry';
+import { validateRegistryImport, MEMBERSHIP_STATUSES, membershipStatusLabel } from '@/lib/teamRegistry';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 const api = createTeamRegistryClient(supabase);
 const input = 'mt-1 min-h-11 w-full rounded-lg border border-white/20 bg-[#0B0B0D] p-3 text-base text-white';
@@ -20,6 +21,7 @@ export function RegistryFields({ fields, data, setData, editable }) {
 export function RegistryDetail({ user, packet, onChanged, onClose }) {
   const { record, fields, can_edit:canEdit } = packet;
   const [data, setData] = useState(record.data), [busy,setBusy] = useState(false), [error,setError] = useState('');
+  const [membershipStatus,setMembershipStatus] = useState(record.membership_status || 'active');
   const [search,setSearch] = useState(''), [users,setUsers] = useState([]), [selected,setSelected] = useState(''), [merge,setMerge] = useState(null), [confirmMerge,setConfirmMerge] = useState(false);
   async function run(action) {
     setBusy(true); setError(''); setUsers([]);
@@ -37,10 +39,10 @@ export function RegistryDetail({ user, packet, onChanged, onClose }) {
   return <section className="space-y-5 rounded-xl border border-white/20 bg-[#111217] p-4 sm:p-6" aria-label="Ficha do membro">
     <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-bold">Ficha do membro</h3><Button variant="outline" onClick={onClose}>Fechar ficha</Button></div>
     <p className="text-sm text-gray-300">{record.user_id ? 'Cadastro vinculado a uma conta do Portal.' : 'Cadastro não vinculado.'} Revisão {record.revision}.</p>
-    {canEdit ? <form className="space-y-4" onSubmit={e => { e.preventDefault(); run(() => api.update(user.id,{ id:record.id,revision:record.revision,data })); }}>
-      <fieldset disabled={busy}><RegistryFields fields={fields} data={data} setData={setData} editable={canEdit} /></fieldset>
+    {canEdit ? <form className="space-y-4" onSubmit={e => { e.preventDefault(); run(() => api.update(user.id,{ id:record.id,revision:record.revision,data,membership_status:membershipStatus })); }}>
+      <fieldset disabled={busy} className="space-y-4"><label className="block text-sm">Status do membro<select className={input} value={membershipStatus} onChange={e=>setMembershipStatus(e.target.value)}>{MEMBERSHIP_STATUSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select><span className="mt-1 block text-xs text-gray-400">Este status não altera o nível de acesso ao Portal.</span></label><RegistryFields fields={fields} data={data} setData={setData} editable={canEdit} /></fieldset>
       {canEdit && <Button type="submit" disabled={busy} className="bg-red-600 text-white">Salvar ficha</Button>}
-    </form> : <RegistryFields fields={fields} data={data} editable={false} />}
+    </form> : <><p className="text-sm">Status do membro: {membershipStatusLabel(record.membership_status)}</p><RegistryFields fields={fields} data={data} editable={false} /></>}
     {canEdit && <section className="space-y-3 border-t border-white/15 pt-4"><h4 className="font-semibold">Vínculo com usuário do Portal</h4>
       {record.user_id ? <><p className="text-sm text-gray-300">Retirar o vínculo preserva os dados e não altera a conta nem suas permissões.</p><Button disabled={busy} variant="outline" onClick={() => run(() => api.link(user.id,{ id:record.id,revision:record.revision,user_id:null }))}>Desvincular conta</Button></>
         : <><p className="text-sm text-gray-300">Busque o nome ou e-mail da conta correta. A vinculação não concede níveis de acesso.</p>
@@ -63,7 +65,9 @@ export default function TeamMemberRegistry({ user }) {
   const [payload,setPayload] = useState(null), [preview,setPreview] = useState(null), [notice,setNotice] = useState('');
   const after = cursors.at(-1);
   const query = useQuery({ queryKey:['team-registry',user.id,user.access_level,search,filter,after],queryFn:() => api.list(user.id,{ search,status:filter,after }),retry:false,staleTime:0,gcTime:0,refetchInterval:30000 });
-  const detail = useQuery({ queryKey:['team-registry-detail',user.id,user.access_level,recordId],queryFn:() => api.read(user.id,recordId),enabled:!!recordId,retry:false,staleTime:0,gcTime:0,refetchInterval:30000 });
+  // Editing is a stable snapshot; polling/focus refetch must not unmount a dirty form.
+  // Every save is still authorized server-side and checks the record revision.
+  const detail = useQuery({ queryKey:['team-registry-detail',user.id,user.access_level,recordId],queryFn:() => api.read(user.id,recordId),enabled:!!recordId,retry:false,staleTime:0,gcTime:0,refetchInterval:false,refetchOnWindowFocus:false,refetchOnReconnect:false });
   const packet = !query.isError && !query.isFetching && query.data?.actor===user.id ? query.data : null;
   const detailPacket = !detail.isError && !detail.isFetching && detail.data?.actor===user.id && detail.data.record?.id===recordId ? detail.data : null;
   async function refresh() {
@@ -98,6 +102,7 @@ export default function TeamMemberRegistry({ user }) {
       <label>Vínculo<select className={input} value={filter} onChange={e => {setFilter(e.target.value);setCursors([null]);setRecordId(null);}}><option value="all">Todos</option><option value="linked">Vinculados</option><option value="unlinked">Não vinculados</option></select></label></div>
     <Button variant="outline" disabled={query.isFetching} onClick={() => {setRecordId(null);refresh();}}>Atualizar cadastros</Button>
     {query.isError ? <p role="alert" className="text-red-300">{query.error.message}</p> : !packet ? <p role="status">Confirmando acesso ao cadastro…</p> : <>
+      {packet.counts && <p role="status" className="text-sm text-gray-300">{packet.counts.total} cadastros no total: {packet.counts.linked} vinculados e {packet.counts.unlinked} não vinculados. {packet.counts.imported} fichas contêm dados da planilha. Esta página mostra até 50 registros.</p>}
       {packet.can_edit && <details className="rounded-xl border border-white/20 p-4"><summary className="cursor-pointer font-semibold">Importar dados e solicitar atualização</summary><div className="mt-4 space-y-4">
         <p className="text-sm text-gray-300">Use o JSON privado preparado a partir da planilha validada. Revise o mapeamento das colunas e o resultado antes de confirmar. A importação não altera contas, níveis, login ou arquivos do Drive.</p>
         <label className="block text-sm">Arquivo de dados preparado<input type="file" accept=".json,application/json" disabled={busy} onChange={readImport} className="mt-2 block w-full text-sm" /></label>
@@ -112,11 +117,13 @@ export default function TeamMemberRegistry({ user }) {
       {notice && <p role="status" className="text-green-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {!packet.items.length ? <p>Nenhum cadastro neste recorte.</p> : <div className="space-y-3">{packet.items.map(record => <article key={record.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/15 bg-[#111217] p-4">
-        <div className="min-w-0"><h3 className="break-words font-semibold">{record.display_name}</h3><p className="break-words text-sm text-gray-400">{record.user_id ? 'Vinculado' : 'Não vinculado'} - {record.missing} campos obrigatórios ausentes</p><p className="break-words text-sm text-gray-400">{record.emails.join(' / ')}</p></div>
+        <div className="min-w-0"><h3 className="break-words font-semibold">{record.display_name}</h3><p className="mt-1 text-sm text-red-300">{membershipStatusLabel(record.membership_status)}</p><p className="break-words text-sm text-gray-400">{record.user_id ? 'Vinculado' : 'Não vinculado'} - {record.missing} campos obrigatórios ausentes</p><p className="break-words text-sm text-gray-400">{record.emails.join(' / ')}</p></div>
         <Button variant="outline" onClick={() => {setRecordId(record.id);setError('');}}>{packet.can_edit ? 'Consultar e editar ficha' : 'Consultar ficha'}</Button>
       </article>)}</div>}
       <nav aria-label="Páginas dos cadastros" className="flex gap-3"><Button variant="outline" disabled={cursors.length===1} onClick={() => {setCursors(c=>c.slice(0,-1));setRecordId(null);}}>Anterior</Button><Button variant="outline" disabled={!packet.has_more} onClick={() => {setCursors(c=>[...c,packet.next_cursor]);setRecordId(null);}}>Próxima</Button></nav>
     </>}
-    {recordId && (detail.isError ? <p role="alert" className="text-red-300">{detail.error.message}</p> : detailPacket ? <RegistryDetail key={`${user.id}:${recordId}:${detailPacket.record.revision}`} user={user} packet={detailPacket} onChanged={id=>{if(id)setRecordId(id);refresh();}} onClose={() => setRecordId(null)} /> : <p role="status">Carregando ficha…</p>)}
+    <Dialog open={!!recordId} onOpenChange={open=>{if(!open)setRecordId(null);}}><DialogContent className="dark max-h-[90dvh] max-w-4xl overflow-y-auto border-white/20 bg-[#111217] p-3 text-white sm:p-5"><DialogTitle className="sr-only">Consulta de ficha do membro</DialogTitle><DialogDescription className="sr-only">Cadastro privado. A edição é restrita aos Técnicos e à conta administradora autorizada.</DialogDescription>
+      {recordId && (detail.isError ? <p role="alert" className="text-red-300">{detail.error.message}</p> : detailPacket ? <RegistryDetail key={`${user.id}:${recordId}:${detailPacket.record.revision}`} user={user} packet={detailPacket} onChanged={id=>{if(id)setRecordId(id);refresh();}} onClose={() => setRecordId(null)} /> : <p role="status">Carregando ficha…</p>)}
+    </DialogContent></Dialog>
   </section>;
 }
