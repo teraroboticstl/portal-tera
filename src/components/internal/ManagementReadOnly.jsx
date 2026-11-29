@@ -4,6 +4,7 @@ import {supabase} from '@/api/supabaseClient';
 import {createManagementReadClient,MANAGEMENT_SOURCES} from '@/api/managementReadClient';
 import {useAuth} from '@/lib/AuthContext';
 import {Button} from '@/components/ui/button';
+import TeamMemberRegistry from '@/components/admin/TeamMemberRegistry';
 const api=createManagementReadClient(supabase);
 const labels={member_name:'Membro',full_name:'Nome',title:'Título',name:'Nome',description:'Descrição',objectives:'Objetivos',competencies:'Competências',goals:'Metas',skills:'Habilidades',progress:'Progresso',percentage:'Porcentagem',status:'Estado',modality:'Modalidade',program:'Modalidade',category:'Categoria',area:'Área',content:'Conteúdo',notes:'Observações',summary:'Resumo',decisions:'Decisões',season:'Temporada',created_at:'Criado em',updated_at:'Atualizado em',date:'Data',priority:'Prioridade',due_date:'Prazo',score:'Pontuação',team_name:'Equipe',team_number:'Número da equipe',evidence:'Evidências',attachments:'Anexos',images:'Imagens',file_url:'Arquivo',image_url:'Imagem'};
 function printable(value){return typeof value==='object'?JSON.stringify(value,null,2):String(value);}
@@ -34,5 +35,6 @@ export function ManagementRecords({user}){
 }
 export default function ManagementReadOnly({user}){
  const {logout}=useAuth();
- return <main className="dark min-h-screen bg-[#0B0B0D] px-4 py-6 text-white"><div className="mx-auto max-w-5xl"><header className="mb-6 flex flex-wrap items-center justify-between gap-3"><a href="/" className="min-h-11 py-3 text-red-300 underline">Voltar ao site público</a><Button variant="outline" onClick={()=>logout()} className="min-h-11">Sair</Button></header><ManagementRecords key={user.id} user={user}/></div></main>;
+ const registry=typeof window!=='undefined' && window.location.pathname==='/AdminPanel' && new URLSearchParams(window.location.search).get('tab')==='member_registry';
+ return <main className="dark min-h-screen bg-[#0B0B0D] px-4 py-6 text-white"><div className="mx-auto max-w-5xl"><header className="mb-6 flex flex-wrap items-center justify-between gap-3"><a href="/" className="min-h-11 py-3 text-red-300 underline">Voltar ao site público</a><a href="/AdminPanel?tab=member_registry" className="min-h-11 py-3 text-red-300 underline">Cadastro dos membros</a><a href="/AdminPanel?tab=management_readonly" className="min-h-11 py-3 text-red-300 underline">Outras consultas</a><Button variant="outline" onClick={()=>logout()} className="min-h-11">Sair</Button></header>{registry?<TeamMemberRegistry key={user.id} user={user}/>:<ManagementRecords key={user.id} user={user}/>}</div></main>;
 }

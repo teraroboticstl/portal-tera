@@ -24,12 +24,15 @@ import MemberPdis from '@/components/internal/MemberPdis';
 import PageVisibilityManagement from '@/components/admin/PageVisibilityManagement';
 import {ManagementRecords} from '@/components/internal/ManagementReadOnly';
 import { Bot } from 'lucide-react';
+import TeamMemberRegistry from '@/components/admin/TeamMemberRegistry';
+import { canShowTeamRegistry } from '@/lib/teamRegistry';
 
 // E-mail dos admins seed (bootstrap admin) - sempre autorizados
 const SEED_ADMIN_EMAILS = ['teraroboticstl@gmail.com', 'nathannovaes16@gmail.com'];
 
 // Identificadores válidos das guias do Painel Admin
 const VALID_ADMIN_TABS = ['pdis','management_readonly',
+  'member_registry',
   'users',
   'tournament',
   'robots',
@@ -172,11 +175,12 @@ export default function AdminPanel() {
 
       <div className="max-w-7xl mx-auto p-4 lg:p-8">
         {/* Tabs Principais */}
-        <Tabs value={activeTab} onValueChange={handleTabChange} defaultValue={DEFAULT_ADMIN_TAB}>
+        <Tabs value={activeTab === 'member_registry' && !canShowTeamRegistry(user) ? DEFAULT_ADMIN_TAB : activeTab} onValueChange={handleTabChange} defaultValue={DEFAULT_ADMIN_TAB}>
           <div className="overflow-x-auto pb-2 mb-8">
             <TabsList className="bg-[#111217] border border-[#1F222B] inline-flex w-auto min-w-full sm:min-w-0 p-1">
               <TabsTrigger value="pdis" className="data-[state=active]:bg-[#E10600]">Todos os PDIs</TabsTrigger>
               <TabsTrigger value="management_readonly" className="data-[state=active]:bg-[#E10600]">Gestão-leitura</TabsTrigger>
+              {canShowTeamRegistry(user) && <TabsTrigger value="member_registry" className="data-[state=active]:bg-[#E10600]">Cadastro dos membros</TabsTrigger>}
               <TabsTrigger value="page_visibility" className="data-[state=active]:bg-[#E10600] text-xs sm:text-sm py-2">
                 Visibilidade de Páginas
               </TabsTrigger>
@@ -217,6 +221,7 @@ export default function AdminPanel() {
 
           <TabsContent value="pdis"><MemberPdis all /></TabsContent>
           <TabsContent value="management_readonly"><ManagementRecords user={user}/></TabsContent>
+          {canShowTeamRegistry(user) && <TabsContent value="member_registry"><TeamMemberRegistry key={user.id} user={user}/></TabsContent>}
           <TabsContent value="page_visibility"><PageVisibilityManagement /></TabsContent>
           <TabsContent value="users">
             <UsersManagement />

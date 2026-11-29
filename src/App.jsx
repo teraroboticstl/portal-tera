@@ -16,6 +16,7 @@ import TIRAdmin from './pages/TIRAdmin';
 import MyPDI from './pages/MyPDI';
 import PortalErrorBoundary from './components/common/PortalErrorBoundary';
 import InternalDemands from './pages/InternalDemands';
+import TeamRegistryCompletion from './components/internal/TeamRegistryCompletion';
 
 import InternalCADAssistant from './pages/InternalCADAssistant';
 import InternalCADConfig from './pages/InternalCADConfig';
@@ -149,7 +150,7 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <NavigationTracker />
-          <AuthenticatedApp />
+          <TeamRegistryCompletion><AuthenticatedApp /></TeamRegistryCompletion>
         </Router>
         <Toaster />
         <SonnerToaster theme="dark" position="top-center" closeButton />
