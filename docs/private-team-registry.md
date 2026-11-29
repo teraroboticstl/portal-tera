@@ -10,9 +10,13 @@ Base desta implementação: main c19fd8527c828d38448252fb02fc2b4441785299, obtid
 - Os demais líderes não ganham acesso administrativo a essas fichas.
 - Nenhuma matrícula, permissão, modalidade, PDI, login Google ou configuração do Drive é alterada.
 
-## Origem pendente
+## Origem e preparação
 
-O arquivo recebido em 29/11/2026 com extensão `.xlsm` tem 1.466 bytes e contém HTML, sem estrutura de workbook Excel. Não foi executado como código, importado ou usado para inventar dados/colunas. Aguardar o arquivo Excel válido. Não colocar planilhas ou JSONs com dados pessoais no Git.
+O primeiro arquivo recebido em 29/11/2026 com extensão `.xlsm` tinha 1.466 bytes e continha HTML. Ele não foi executado nem importado. O usuário reenviou um workbook Excel válido com 59 registros e 37 colunas na aba Base de Dados. Não colocar a planilha nem os JSONs com dados pessoais no Git.
+
+O conversor `scripts/prepare-team-registry-import.py` mantém o arquivo original intacto e grava um lote privado fora do repositório. Os 37 campos mantêm os rótulos originais. São 29 campos pessoais elegíveis a autopreenchimento; observações técnicas, atribuições atuais, avaliações, tipo de matrícula e registros de saída permanecem administrativos. As 48 imagens incorporadas não foram extraídas/enviadas automaticamente. Os 92 valores de fórmulas utilizados são os resultados salvos pelo Excel, sem executar fórmulas ou macros.
+
+Prévia somente de leitura no Supabase, em 29/11/2026: 16 correspondências seguras por e-mail; 42 sem correspondência; 1 linha com duas contas correspondentes. Portanto, 43 fichas devem permanecer sem vínculo automático. Há 13 registros sem e-mail próprio válido e dois campos de e-mail sem endereço reconhecido; esses valores são preservados e não usados para adivinhar vínculos. O cruzamento exclui e-mails de responsáveis. Esses números não comprovam importação em produção.
 
 ## Estrutura
 
