@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { supabase } from '@/api/supabaseClient';
+import { withMemberIdentities } from '@/api/memberIdentity';
 
 const AuthContext = createContext();
 
@@ -56,7 +57,7 @@ export const AuthProvider = ({ children }) => {
           });
       }
 
-      const userProfile = {
+      const [userProfile] = await withMemberIdentities(supabase,[{
         ...(profile || {}),
         id: authUser.id,
         email: authUser.email,
@@ -75,7 +76,7 @@ export const AuthProvider = ({ children }) => {
         ava_status: access?.ava_status || 'pending',
         ava_admin: !accessError && access?.ava_admin === true,
         user_metadata: authUser.user_metadata
-      };
+      }]);
 
       userRef.current = userProfile;
       setUser(userProfile);
@@ -153,6 +154,15 @@ export const AuthProvider = ({ children }) => {
       subscription.unsubscribe();
     };
   }, [checkUserSession, fetchAndSetProfile]);
+
+  useEffect(()=>{
+    const update=async()=>{
+      const {data:{session}}=await supabase.auth.getSession();
+      if(session?.user)await fetchAndSetProfile(session.user);
+    };
+    window.addEventListener('tera:member-identity-updated',update);
+    return ()=>window.removeEventListener('tera:member-identity-updated',update);
+  },[fetchAndSetProfile]);
 
   const logout = async (shouldRedirect = true) => {
     try {

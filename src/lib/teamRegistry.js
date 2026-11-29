@@ -1,7 +1,22 @@
 // UI hints only. The database independently authorizes every operation.
 export const REGISTRY_ADMIN_EMAIL = 'teraroboticstl@gmail.com';
-export const MEMBERSHIP_STATUSES = [['active','Ativo'],['former','Ex Membro'],['mentor','Mentor'],['visitor','Membro Visitante']];
+export const MEMBERSHIP_STATUSES = [['active','Ativo'],['visitor','Convidado'],['former','Ex Membro'],['mentor','Mentor']];
 export const membershipStatusLabel = value => MEMBERSHIP_STATUSES.find(([key])=>key===value)?.[1] || 'Ativo';
+const STATUS_COLORS = {active:'text-green-400',visitor:'text-orange-400',former:'text-red-400',mentor:'text-blue-400'};
+export const membershipStatusClass = value => STATUS_COLORS[value] || STATUS_COLORS.active;
+const FIELD_SECTIONS = [
+  ['contact','Dados e contato do integrante',['full_name','name','phone','institutional_email','personal_email','home_address','school_class','enrollment_type']],
+  ['guardians','Responsáveis e contatos',['guardian_names','guardian_phone','guardian_email','guardian_cpf','guardian_rg']],
+  ['documents','Documentos e identificação',['cpf','rg','rg_issuer','birth_date','gender','nationality','birth_place','race_color']],
+  ['health','Saúde e informações para viagens',['allergies','dietary_restrictions','continuous_medication','medical_report','travel_availability']],
+  ['team','Trajetória e atuação no time',['team_joined_year','team_exit_year','exit_reason','current_roles','past_roles','competition_history','skills','observed_skills','improvement_points','staff_records','staff_observations']],
+];
+export function registryFieldSections(fields) {
+  const known=new Set(FIELD_SECTIONS.flatMap(([, , keys])=>keys));
+  const sections=FIELD_SECTIONS.map(([key,title,keys])=>({key,title,fields:keys.flatMap(k=>fields.filter(f=>f.key===k))}));
+  sections.push({key:'other',title:'Outras informações',fields:fields.filter(f=>!known.has(f.key))});
+  return sections.filter(section=>section.fields.length);
+}
 export function canShowTeamRegistry(user) {
   return user?.status === 'approved' && (['technician', 'management_readonly'].includes(user.access_level)
     || user.email?.trim().toLowerCase() === REGISTRY_ADMIN_EMAIL);

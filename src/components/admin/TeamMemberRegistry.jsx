@@ -2,26 +2,32 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
 import { createTeamRegistryClient } from '@/api/teamRegistryClient';
-import { validateRegistryImport, MEMBERSHIP_STATUSES, membershipStatusLabel } from '@/lib/teamRegistry';
+import { uploadToGoogleDrive } from '@/api/googleDriveClient';
+import { validateRegistryImport, MEMBERSHIP_STATUSES, membershipStatusLabel, membershipStatusClass, registryFieldSections } from '@/lib/teamRegistry';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 const api = createTeamRegistryClient(supabase);
-const input = 'mt-1 min-h-11 w-full rounded-lg border border-white/20 bg-[#0B0B0D] p-3 text-base text-white';
+const input = 'mt-1 min-h-11 w-full rounded-lg border border-white/20 bg-[#0B0B0D] p-3 text-base';
 
-export function RegistryFields({ fields, data, setData, editable }) {
-  return <div className="grid gap-4 sm:grid-cols-2">{fields.map(field => <label key={field.key} className="min-w-0 text-sm">
+export function RegistryFields({ fields, data, setData, editable, grouped=false }) {
+  const sections=grouped?registryFieldSections(fields):[{key:'all',fields}];
+  return <div className="space-y-6">{sections.map(section=><section key={section.key} className="min-w-0 space-y-3">
+    {section.title && <h4 className="border-b border-white/10 pb-2 font-semibold text-gray-100">{section.title}</h4>}
+    <div className="grid gap-4 sm:grid-cols-2">{section.fields.map(field => <label key={field.key} className="min-w-0 text-sm">
     {field.label}{field.required ? ' *' : ''}
     {!editable ? <span className="mt-1 block whitespace-pre-wrap break-words rounded-lg bg-black/20 p-3">{data[field.key] || 'Não informado'}</span>
       : field.kind === 'textarea' ? <textarea className={input} maxLength={4000} value={data[field.key] || ''} onChange={e => setData({ ...data, [field.key]:e.target.value })} />
         : <input className={input} type={['email','date'].includes(field.kind) ? field.kind : 'text'} maxLength={4000} value={data[field.key] || ''} onChange={e => setData({ ...data, [field.key]:e.target.value })} />}
-  </label>)}</div>;
+  </label>)}</div></section>)}</div>;
 }
 
 export function RegistryDetail({ user, packet, onChanged, onClose }) {
   const { record, fields, can_edit:canEdit } = packet;
+  const formId=`registry-form-${React.useId()}`;
   const [data, setData] = useState(record.data), [busy,setBusy] = useState(false), [error,setError] = useState('');
   const [membershipStatus,setMembershipStatus] = useState(record.membership_status || 'active');
+  const [photo,setPhoto] = useState(record.official_photo_url || '');
   const [search,setSearch] = useState(''), [users,setUsers] = useState([]), [selected,setSelected] = useState(''), [merge,setMerge] = useState(null), [confirmMerge,setConfirmMerge] = useState(false);
   async function run(action) {
     setBusy(true); setError(''); setUsers([]);
@@ -36,13 +42,39 @@ export function RegistryDetail({ user, packet, onChanged, onClose }) {
     try {if(person.registry_id)setMerge((await api.read(user.id,person.registry_id)).record);setSelected(person.id);}
     catch(failure){setError(failure.message);}finally{setBusy(false);}
   }
+  async function uploadPhoto(event) {
+    const file=event.target.files?.[0];event.target.value='';
+    if(!file)return;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4*1024*1024){setError('Selecione uma foto JPG, PNG ou WebP de até 4 MB.');return;}
+    setBusy(true);setError('');
+    try {
+      const result=await uploadToGoogleDrive({file,context:'member-photos',recordId:record.id});
+      if(!/^[A-Za-z0-9_-]{10,200}$/.test(result?.fileId||''))throw new Error('O servidor não confirmou a foto.');
+      setPhoto('/api/media/'+result.fileId);
+    }catch(failure){setError(failure.message);}finally{setBusy(false);}
+  }
   return <section className="space-y-5 rounded-xl border border-white/20 bg-[#111217] p-4 sm:p-6" aria-label="Ficha do membro">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-bold">Ficha do membro</h3><Button variant="outline" onClick={onClose}>Fechar ficha</Button></div>
+    <header className="sticky top-0 z-10 flex flex-wrap items-end justify-between gap-4 border-b border-white/10 bg-[#111217] pb-4">
+      <h3 className="pb-2 text-xl font-bold">Ficha do membro</h3>
+      <div className="flex w-full flex-wrap items-end gap-2 sm:w-auto">
+        {canEdit?<label className="min-w-[10rem] flex-1 text-xs text-gray-300 sm:flex-none">Status do membro<select form={formId} disabled={busy} className={`${input} ${membershipStatusClass(membershipStatus)} sm:w-44`} value={membershipStatus} onChange={e=>setMembershipStatus(e.target.value)}>{MEMBERSHIP_STATUSES.map(([key,label])=><option key={key} value={key} className={membershipStatusClass(key)}>{label}</option>)}</select></label>
+          :<p className={`mr-2 pb-3 text-sm font-medium ${membershipStatusClass(record.membership_status)}`}>{membershipStatusLabel(record.membership_status)}</p>}
+        {canEdit&&<Button type="submit" form={formId} disabled={busy} className="min-h-11 bg-red-600 text-white">{busy?'Salvando…':'Salvar'}</Button>}
+        <Button type="button" disabled={busy} variant="outline" className="min-h-11" onClick={onClose}>Fechar ficha</Button>
+      </div>
+    </header>
     <p className="text-sm text-gray-300">{record.user_id ? 'Cadastro vinculado a uma conta do Portal.' : 'Cadastro não vinculado.'} Revisão {record.revision}.</p>
-    {canEdit ? <form className="space-y-4" onSubmit={e => { e.preventDefault(); run(() => api.update(user.id,{ id:record.id,revision:record.revision,data,membership_status:membershipStatus })); }}>
-      <fieldset disabled={busy} className="space-y-4"><label className="block text-sm">Status do membro<select className={input} value={membershipStatus} onChange={e=>setMembershipStatus(e.target.value)}>{MEMBERSHIP_STATUSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select><span className="mt-1 block text-xs text-gray-400">Este status não altera o nível de acesso ao Portal.</span></label><RegistryFields fields={fields} data={data} setData={setData} editable={canEdit} /></fieldset>
+    {error && <p role="alert" className="text-red-300">{error}</p>}
+    <section className="flex flex-wrap items-center gap-4 rounded-lg border border-white/10 p-4" aria-label="Foto oficial do membro">
+      {photo?<img src={photo} alt="Foto oficial do membro" className="h-24 w-24 rounded-lg object-cover"/>:<div className="flex h-24 w-24 items-center justify-center rounded-lg bg-white/5 text-center text-xs text-gray-400">Sem foto oficial</div>}
+      <div className="min-w-0 flex-1 space-y-2"><h4 className="font-semibold">Foto oficial do membro</h4><p className="text-sm text-gray-300">Usada no perfil e na galeria pública, junto ao nome e ao status da ficha. Sem foto oficial, o perfil usa a foto do Google. JPG, PNG ou WebP, até 4 MB.</p>
+        {canEdit&&<><label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-white/20 px-3 text-sm">{busy?'Enviando…':'Inserir ou trocar foto'}<input aria-label="Inserir foto oficial" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={uploadPhoto} className="sr-only"/></label>{photo&&<Button type="button" disabled={busy} variant="outline" onClick={()=>setPhoto('')}>Retirar da ficha e galeria</Button>}<p className="text-xs text-gray-400">Após enviar ou retirar, clique em Salvar para confirmar a alteração na ficha.</p></>}
+      </div>
+    </section>
+    {canEdit ? <form id={formId} className="space-y-4" onSubmit={e => { e.preventDefault(); run(() => api.update(user.id,{ id:record.id,revision:record.revision,data,membership_status:membershipStatus,official_photo_url:photo||null })); }}>
+      <fieldset disabled={busy}><RegistryFields fields={fields} data={data} setData={setData} editable={canEdit} grouped /></fieldset>
       {canEdit && <Button type="submit" disabled={busy} className="bg-red-600 text-white">Salvar ficha</Button>}
-    </form> : <><p className="text-sm">Status do membro: {membershipStatusLabel(record.membership_status)}</p><RegistryFields fields={fields} data={data} editable={false} /></>}
+    </form> : <RegistryFields fields={fields} data={data} editable={false} grouped />}
     {canEdit && <section className="space-y-3 border-t border-white/15 pt-4"><h4 className="font-semibold">Vínculo com usuário do Portal</h4>
       {record.user_id ? <><p className="text-sm text-gray-300">Retirar o vínculo preserva os dados e não altera a conta nem suas permissões.</p><Button disabled={busy} variant="outline" onClick={() => run(() => api.link(user.id,{ id:record.id,revision:record.revision,user_id:null }))}>Desvincular conta</Button></>
         : <><p className="text-sm text-gray-300">Busque o nome ou e-mail da conta correta. A vinculação não concede níveis de acesso.</p>
@@ -53,7 +85,6 @@ export function RegistryDetail({ user, packet, onChanged, onClose }) {
           {selected && <><p className="text-sm text-amber-200">Confirme que a ficha e a conta selecionada pertencem à mesma pessoa.</p><Button disabled={busy || !!merge && !confirmMerge} className="bg-red-600" onClick={() => run(() => api.link(user.id,{ id:record.id,revision:record.revision,user_id:selected,confirm_merge:!!merge&&confirmMerge,target_revision:merge?.revision }))}>{merge?'Mesclar fichas e confirmar vínculo':'Confirmar vínculo com a conta selecionada'}</Button></>}
         </>}
     </section>}
-    {error && <p role="alert" className="text-red-300">{error}</p>}
     {!!packet.audit?.length && <details><summary className="cursor-pointer text-sm">Histórico de operações</summary><ul className="mt-3 space-y-2 text-sm text-gray-400">{packet.audit.map(event => <li key={event.id}>{new Date(event.created_at).toLocaleString('pt-BR')} - {event.action}{event.field_keys.length ? ` (${event.field_keys.join(', ')})` : ''}</li>)}</ul></details>}
   </section>;
 }
@@ -74,6 +105,8 @@ export default function TeamMemberRegistry({ user }) {
     await cache.invalidateQueries({ queryKey:['team-registry'] });
     await cache.invalidateQueries({ queryKey:['team-registry-detail'] });
     await cache.invalidateQueries({ queryKey:['team-registry-own'] });
+    await cache.invalidateQueries({ queryKey:['public-team-member-gallery'] });
+    window.dispatchEvent(new Event('tera:member-identity-updated'));
   }
   async function readImport(event) {
     const file = event.target.files?.[0]; setError(''); setPayload(null); setPreview(null); setNotice('');
@@ -117,7 +150,7 @@ export default function TeamMemberRegistry({ user }) {
       {notice && <p role="status" className="text-green-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {!packet.items.length ? <p>Nenhum cadastro neste recorte.</p> : <div className="space-y-3">{packet.items.map(record => <article key={record.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/15 bg-[#111217] p-4">
-        <div className="min-w-0"><h3 className="break-words font-semibold">{record.display_name}</h3><p className="mt-1 text-sm text-red-300">{membershipStatusLabel(record.membership_status)}</p><p className="break-words text-sm text-gray-400">{record.user_id ? 'Vinculado' : 'Não vinculado'} - {record.missing} campos obrigatórios ausentes</p><p className="break-words text-sm text-gray-400">{record.emails.join(' / ')}</p></div>
+        <div className="min-w-0"><h3 className="break-words font-semibold">{record.display_name}</h3><p className={`mt-1 text-sm font-medium ${membershipStatusClass(record.membership_status)}`}>{membershipStatusLabel(record.membership_status)}</p><p className="break-words text-sm text-gray-400">{record.user_id ? 'Vinculado' : 'Não vinculado'} - {record.missing} campos obrigatórios ausentes</p><p className="break-words text-sm text-gray-400">{record.emails.join(' / ')}</p></div>
         <Button variant="outline" onClick={() => {setRecordId(record.id);setError('');}}>{packet.can_edit ? 'Consultar e editar ficha' : 'Consultar ficha'}</Button>
       </article>)}</div>}
       <nav aria-label="Páginas dos cadastros" className="flex gap-3"><Button variant="outline" disabled={cursors.length===1} onClick={() => {setCursors(c=>c.slice(0,-1));setRecordId(null);}}>Anterior</Button><Button variant="outline" disabled={!packet.has_more} onClick={() => {setCursors(c=>[...c,packet.next_cursor]);setRecordId(null);}}>Próxima</Button></nav>

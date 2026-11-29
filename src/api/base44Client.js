@@ -1,5 +1,6 @@
 import { uploadToGoogleDrive } from './googleDriveClient.js';
 import { supabase } from './supabaseClient.js';
+import { withMemberIdentities } from './memberIdentity.js';
 import { adaptedEntities } from './adapters/base44ToSupabaseAdapter.js';
 
 /**
@@ -74,7 +75,7 @@ const authShim = {
       const profileAvatarUrl = profile?.avatar_url || null;
       const effectiveAvatarUrl = googleAvatarUrl || profileAvatarUrl || '';
 
-      return {
+      const [identity] = await withMemberIdentities(supabase,[{
         ...(profile || {}),
         id: user.id,
         email: user.email,
@@ -93,7 +94,8 @@ const authShim = {
         ava_status: access?.ava_status || 'pending',
         ava_admin: !accessError && access?.ava_admin === true,
         user_metadata: user.user_metadata
-      };
+      }]);
+      return identity;
     } catch (err) {
       console.warn('[Supabase Auth Shim] Falha ao recuperar perfil do usuário:', err);
       return null;

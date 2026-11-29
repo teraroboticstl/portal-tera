@@ -33,6 +33,7 @@ test('member coverage, legacy administrator, lifecycle and four independent memb
   assert.equal(await scalar('SELECT team_registry_is_member($1)',[actor.admin]),false,'reproduces the NULL-level administrator bug');
   await db.exec(await fs.readFile(new URL('../supabase/migrations/20261129_team_registry_member_coverage.sql',import.meta.url),'utf8'));
 
+  await db.exec(await fs.readFile(new URL('../supabase/migrations/20261129_team_registry_official_identity.sql',import.meta.url),'utf8'));
   await t.test('backfill includes all approved team accounts and excludes students/management; imports stay unchanged',async()=>{
    for(const who of ['admin','tech','member','trainee','leader','legacy']) assert.equal(await scalar('SELECT count(*)::integer FROM team_member_registry WHERE user_id=$1',[actor[who]]),1,who);
    for(const who of ['manager','student','pending','external']) assert.equal(await scalar('SELECT count(*)::integer FROM team_member_registry WHERE user_id=$1',[actor[who]]),0,who);
@@ -96,6 +97,31 @@ test('member coverage, legacy administrator, lifecycle and four independent memb
    const next=await call('tech','list',{after:page.next_cursor});assert.equal(next.has_more,false);
    assert.equal(new Set([...page.items,...next.items].map(r=>r.id)).size,page.counts.total);
    assert.ok(page.items.every(r=>['active','former','mentor','visitor'].includes(r.membership_status)));
+  });
+  await t.test('official identity enforces writer scope, revision, public field projection and removal',async()=>{
+   let record=(await call('tech','read',{id:imported})).record;
+   for(const who of ['manager','member','trainee','leader','student'])await denied(()=>call(who,'update',{id:imported,revision:record.revision,data:{},official_photo_url:'/api/media/synthetic_photo_123'}));
+   await assert.rejects(()=>call('tech','update',{id:imported,revision:record.revision,data:{},official_photo_url:'javascript:alert(1)'}),/REGISTRY_INVALID_PHOTO/);
+   await assert.rejects(()=>call('tech','update',{id:imported,revision:record.revision-1,data:{},official_photo_url:'/api/media/synthetic_photo_123'}),/REGISTRY_STALE_RECORD/);
+   record=(await call('tech','update',{id:imported,revision:record.revision,data:{full_name:'Official name'},official_photo_url:'/api/media/synthetic_photo_123'})).record;
+   await db.exec('SET ROLE anon');
+   try{
+    const gallery=await scalar('SELECT team_member_gallery()');
+    assert.equal(gallery.length,1);assert.equal(gallery[0].full_name,'Official name');
+    assert.deepEqual(Object.keys(gallery[0]).sort(),['id','full_name','official_photo_url','membership_status'].sort());
+    await denied(()=>db.query('SELECT * FROM team_member_registry'));
+    await denied(()=>db.query('SELECT team_member_identities($1)',[[actor.member]]));
+   }finally{await db.exec('RESET ROLE');}
+   await db.exec('SET ROLE authenticated');
+   try{
+    await db.query("SELECT set_config('test.actor',$1,false)",[actor.student]);
+    const identities=await scalar('SELECT team_member_identities($1)',[[actor.member]]);
+    assert.equal(identities[0].registry_name,'Official name');assert.equal(identities[0].registry_linked,true);
+    assert.equal(JSON.stringify(identities).includes('phone'),false);
+    await denied(()=>db.query("SELECT team_registry_before_official_identity('list','{}')"));
+   }finally{await db.exec('RESET ROLE');}
+   await call('tech','update',{id:imported,revision:record.revision,data:{},official_photo_url:null});
+   assert.deepEqual(await scalar('SELECT team_member_gallery()'),[]);
   });
  }finally{await db.close();}
 });

@@ -102,6 +102,7 @@ export async function isFileReferencedInDb(fileId) {
     ];
 
     const recordReferences=await Promise.all([['daily_logs','content'],['meeting_notes','content'],['prototype_tests','result'],
+      ['team_member_registry','official_photo_url'],
       ['fll_attachments','portal_form_data->>file_url'],['fll_members','avatar_url'],
       ['fll_innovation_projects','portal_form_data->>links'],['board_diaries','portal_form_data->>links']
     ].map(async ([table,column])=>({name:table,res:await supabaseServer.from(table).select('id',{head:true,count:'exact'}).ilike(column,searchPattern)})));

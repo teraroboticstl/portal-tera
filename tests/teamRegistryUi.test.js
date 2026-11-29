@@ -21,6 +21,7 @@ const Container=({children})=>React.createElement('div',null,children);
 const Dialog=({open,children})=>open?React.createElement('section',null,children):null;
 const baseMocks={react:React,'@tanstack/react-query':{},'@/api/supabaseClient':{supabase:{}},'@/api/teamRegistryClient':{createTeamRegistryClient},'@/lib/teamRegistry':helpers,'@/components/ui/button':{Button},'@/components/ui/dialog':{Dialog,DialogContent:Container,DialogTitle:Container,DialogDescription:Container}};
 
+baseMocks['@/api/googleDriveClient']={uploadToGoogleDrive:()=>{throw Error('Unexpected upload');}};
 test('management detail has no form, writer, import or linking controls; content is escaped',()=>{
   const {RegistryDetail}=load('src/components/admin/TeamMemberRegistry.jsx',baseMocks);
   const props={user:{id:'manager'},packet:{can_edit:false,record,fields,audit:[]},onChanged:()=>{},onClose:()=>{}};
@@ -29,7 +30,7 @@ test('management detail has no form, writer, import or linking controls; content
   assert.doesNotMatch(html,/<script|<form|type="file"|Salvar ficha|Buscar usuários|Desvincular|Confirmar vínculo/);
   const writer=renderToStaticMarkup(React.createElement(RegistryDetail,{...props,packet:{...props.packet,can_edit:true}}));
   assert.match(writer,/Salvar ficha/);assert.match(writer,/Buscar usuários/);
-  for(const label of ['Ativo','Ex Membro','Mentor','Membro Visitante'])assert.ok(writer.includes(label),label);
+  for(const label of ['Ativo','Ex Membro','Mentor','Convidado'])assert.ok(writer.includes(label),label);
   assert.doesNotMatch(html,/<select/);
 });
 

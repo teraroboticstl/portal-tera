@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { canEditInternal } from '@/lib/accessLevels';
+import TeamMemberGallery from '@/components/common/TeamMemberGallery';
 
 export default function About() {
   const { user, isAuthenticated, isLoadingAuth } = useAuth();
@@ -128,6 +129,7 @@ export default function About() {
         </div>
       </section>
 
+      <TeamMemberGallery />
       {/* Pillars */}
       <section className="py-20 px-6 bg-black">
         <div className="max-w-7xl mx-auto">

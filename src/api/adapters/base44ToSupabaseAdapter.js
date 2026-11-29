@@ -1,13 +1,14 @@
 import { encodeRecord, decodeRecord, isStructuredRecord } from '../../lib/recordCodec.js';
 import { projectModalities, projectCategories, mergeProjectLinks } from '../../lib/modalities.js';
 import { supabase } from '../supabaseClient.js';
+import { withMemberIdentities } from '../memberIdentity.js';
 import { hasFormContract, encodeForm, decodeForm, formColumn, formOrder } from '../../lib/legacyFormContracts.js';
 
 /**
  * Tradutor e adaptador de chamadas CRUD NoSQL para SQL (Supabase).
  * Preserva o padrão de retornos e assinaturas de métodos do SDK original para evitar
  * quebras de contrato com o TanStack React Query e componentes visuais.
- * 
+ *
  * Agora conecta-se EXCLUSIVAMENTE ao Supabase, descartando dependências antigas.
  */
 export const createEntityAdapter = (entityName, tableName = '') => {
@@ -149,7 +150,7 @@ export const createEntityAdapter = (entityName, tableName = '') => {
      */
     async list(query = {}) {
       console.log(`[Supabase Adapter] Buscando registros de ${entityName} (Tabela: ${actualTableName})...`);
-      
+
       let req = supabase.from(actualTableName).select(getSelectQuery());
 
       let orderField = 'created_at';
@@ -178,7 +179,8 @@ export const createEntityAdapter = (entityName, tableName = '') => {
         console.error(`[Supabase Adapter] Erro ao buscar no Supabase (${entityName}):`, hasFormContract(actualTableName)?{code:error.code}:error);
         throw error;
       }
-      return mapItems(data) || [];
+      const items=mapItems(data) || [];
+      return actualTableName==='profiles'?withMemberIdentities(supabase,items):items;
     },
 
     /**
@@ -186,9 +188,9 @@ export const createEntityAdapter = (entityName, tableName = '') => {
      */
     async filter(filterObj = {}, order = '', limit = null) {
       console.log(`[Supabase Adapter] Filtrando ${entityName} (Tabela: ${actualTableName})...`, filterObj);
-      
+
       let req = supabase.from(actualTableName).select(getSelectQuery());
-      
+
       const cleanFilters = { ...filterObj };
       if (actualTableName === 'robots' && cleanFilters.is_current !== undefined) {
         cleanFilters.is_active = cleanFilters.is_current;
@@ -262,7 +264,7 @@ export const createEntityAdapter = (entityName, tableName = '') => {
       if (programFilter) {
         items = items.filter(item => item.program === programFilter);
       }
-      return items;
+      return actualTableName==='profiles'?withMemberIdentities(supabase,items):items;
     },
 
     /**
@@ -280,7 +282,8 @@ export const createEntityAdapter = (entityName, tableName = '') => {
         console.error(`[Supabase Adapter] Erro ao obter no Supabase (${entityName}):`, hasFormContract(actualTableName)?{code:error.code}:error);
         throw error;
       }
-      return mapItem(data);
+      const item=mapItem(data);
+      return actualTableName==='profiles'?(await withMemberIdentities(supabase,[item]))[0]:item;
     },
 
     /**
@@ -288,8 +291,8 @@ export const createEntityAdapter = (entityName, tableName = '') => {
      */
     async create(payload) {
       await assertWriteAccess();
-      console.log(`[Supabase Adapter] Criando registro em ${entityName} no Supabase...`, (isStructuredRecord(actualTableName) || hasFormContract(actualTableName) || ['pdis','pdi_frcs'].includes(actualTableName)) ? '[conteúdo privado omitido]' : payload);
-      
+      console.log(`[Supabase Adapter] Criando registro em ${entityName} no Supabase...`, (isStructuredRecord(actualTableName) || hasFormContract(actualTableName) || ['pdis','pdi_frcs'].includes(actualTableName)) ? '[conteúdo privado omitido]' : payload);
+
       const sanitized = encodeRecord(actualTableName, payload);
       if(actualTableName==='priorities'&&!sanitized.area)sanitized.area='Geral';
       if(actualTableName==='board_diaries'){
@@ -511,8 +514,8 @@ export const createEntityAdapter = (entityName, tableName = '') => {
      */
     async update(id, payload) {
       await assertWriteAccess();
-      console.log(`[Supabase Adapter] Atualizando ID ${id} de ${entityName} no Supabase...`, (isStructuredRecord(actualTableName) || hasFormContract(actualTableName) || ['pdis','pdi_frcs'].includes(actualTableName)) ? '[conteúdo privado omitido]' : payload);
-      
+      console.log(`[Supabase Adapter] Atualizando ID ${id} de ${entityName} no Supabase...`, (isStructuredRecord(actualTableName) || hasFormContract(actualTableName) || ['pdis','pdi_frcs'].includes(actualTableName)) ? '[conteúdo privado omitido]' : payload);
+
       let recordPayload=payload;
       let previousFormData={};
       if(hasFormContract(actualTableName)){

@@ -25,6 +25,7 @@ function page(filename){
   'lucide-react':new Proxy({},{get:()=>props=>React.createElement('svg',props)}),
   '@tanstack/react-query':{useQuery:()=>({data:[]}),useMutation:()=>({mutate(){}}),useQueryClient:()=>({})},
   '@/api/base44Client':{base44:{}},
+  '@/components/common/TeamMemberGallery':{default:()=>null,__esModule:true},
   '@/components/tir/ChatMentor':{default:()=>null,__esModule:true},
   '@/components/internal/ProtectedRoute':{isAdmin:user=>user?.role==='admin'||user?.member_role==='admin'},
  };

@@ -240,6 +240,7 @@ export async function resolveTargetFolder(drive, context, extraMeta = {}) {
   const rootId = await getRootFolderId(drive);
 
   const contextMap = {
+    'member-photos': ['01. Institucional & Marketing', 'Fotos Oficiais dos Membros'],
     'products': ['02. Produtos (TeraShop)'],
     'projects': ['03. Projetos Sociais'],
     'robots': ['05. Engenharia & Temporadas', 'Robôs'],

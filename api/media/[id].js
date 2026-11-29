@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import { getDriveErrorInfo, getGoogleDriveClient, resolveTargetFolder, sanitizeFileName, uploadBufferToDrive } from '../_lib/googleDrive.js';
 import { verifyMediaAccess, isFileReferencedInDb, invalidateFileDbCache } from '../_lib/mediaSecurity.js';
-import { validateUserAuth, validateUploadPermission, supabaseServer } from '../_lib/supabaseServer.js';
+import { validateUserAuth, validateUploadPermission, supabaseServer, createScopedUserSupabaseClient } from '../_lib/supabaseServer.js';
+import { authorizeMemberPhoto, validateMemberPhoto } from '../_lib/memberPhotos.js';
 import { canUseProgram } from '../_lib/modalityAccess.js';
 import { parseMultipart } from '../_lib/multipart.js';
 import { cacheAudioBytes } from '../_lib/fllAudioStorage.js';
@@ -25,6 +26,7 @@ const ALLOWED_MIME_TYPES = new Set([
 
 // Contextos permitidos para upload
 const ALLOWED_CONTEXTS = new Set([
+  'member-photos',
   'products',
   'projects',
   'robots',
@@ -45,6 +47,7 @@ const ALLOWED_CONTEXTS = new Set([
 
 // Contextos estritamente públicos para vitrine web
 const PUBLIC_CONTEXTS = new Set([
+  'member-photos',
   'products',
   'projects',
   'robots',
@@ -119,7 +122,10 @@ export default async function handler(req, res) {
 
       // 4. Validação de permissões baseada no contexto e na role do usuário
       try {
-        validateUploadPermission(authenticatedUser, context);
+        if(context==='member-photos') {
+          await authorizeMemberPhoto(createScopedUserSupabaseClient(authHeader.replace(/^Bearer\s+/i,'')),authenticatedUser.id,fields.recordId);
+          validateMemberPhoto(file);
+        } else validateUploadPermission(authenticatedUser, context);
       } catch (permErr) {
         return res.status(403).json({
           error: 'Acesso negado',

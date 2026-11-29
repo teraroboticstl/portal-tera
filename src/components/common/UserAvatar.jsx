@@ -46,12 +46,14 @@ function isUserPhotoUrl(url) {
 
 /**
  * Resolve a URL do avatar de acordo com a prioridade:
- * 1. Foto do Google disponível na sessão atual (user_metadata.avatar_url ou user_metadata.picture)
+ * 1. Foto oficial da ficha vinculada
+ * 2. Foto do Google disponível na sessão atual (user_metadata.avatar_url ou user_metadata.picture)
  * 2. avatar_url salvo no profile (se não for logo institucional)
  * 3. Fallback neutro (null)
  */
 export function resolveUserAvatarUrl(user) {
   if (!user) return null;
+  if (user.official_photo_url && isUserPhotoUrl(user.official_photo_url)) return user.official_photo_url;
 
   // 1. Foto do Google na sessão atual
   const googlePhoto =
@@ -78,19 +80,21 @@ export function resolveUserAvatarUrl(user) {
  * Exibe a foto do Google ou avatar do profile, caindo de forma graciosa para as iniciais.
  */
 export default function UserAvatar({ user, className = "w-8 h-8", alt }) {
-  const [imageError, setImageError] = useState(false);
+  const [failedUrls, setFailedUrls] = useState([]);
 
   const avatarUrl = resolveUserAvatarUrl(user);
   const initials = getUserInitials(user?.full_name, user?.email);
   const displayName = user?.full_name || user?.email || 'Usuário';
 
-  if (avatarUrl && !imageError) {
+  const fallbackUrl=resolveUserAvatarUrl({...user,official_photo_url:null,avatar_url:null});
+  const imageUrl=[avatarUrl,fallbackUrl].find(url=>url && !failedUrls.includes(url));
+  if (imageUrl) {
     return (
       <img
-        src={avatarUrl}
+        src={imageUrl}
         alt={alt || displayName}
         referrerPolicy="no-referrer"
-        onError={() => setImageError(true)}
+        onError={() => setFailedUrls(urls=>[...urls,imageUrl])}
         className={`${className} rounded-full object-cover border border-white/10 flex-shrink-0`}
       />
     );
