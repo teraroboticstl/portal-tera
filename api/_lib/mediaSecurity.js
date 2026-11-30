@@ -1,6 +1,7 @@
 import { getRootFolderId } from './googleDrive.js';
 import { canUseProgram } from './modalityAccess.js';
 import {authorizeBiFiles} from './biAnalysisFiles.js';
+import {authorizeFinanceFiles} from './financeFiles.js';
 import { supabaseServer, validateUserAuth, createScopedUserSupabaseClient } from './supabaseServer.js';
 
 // Cache em memória para verificações de pastas e registros públicos (evita sobrecarga no Drive e Supabase)
@@ -25,6 +26,7 @@ const KNOWN_PUBLIC_FOLDER_NAMES = new Set([
 
 // Nomes de pastas reconhecidamente restritas/privadas do Portal Tera
 const KNOWN_PRIVATE_FOLDER_NAMES = new Set([
+  '07. Financeiro Restrito',
   '06. Ambiente Virtual de Aprendizagem',
   '99. Testes do Sistema',
   '05. Engenharia & Temporadas',
@@ -381,6 +383,14 @@ export async function verifyMediaAccess({ drive, fileMeta, req }) {
   // 3. Avaliação de privacidade: A CLASSIFICAÇÃO PRIVADA DEVE PREVALECER SOBRE QUALQUER CLASSIFICAÇÃO PÚBLICA
   const visibilityTag = fileMeta.appProperties?.visibility || fileMeta.properties?.visibility;
   const contextTag = fileMeta.appProperties?.context || fileMeta.properties?.context;
+  if(contextTag==='finance') {
+    if(fileMeta.appProperties?.app!=='portal_tera'||fileMeta.appProperties?.context!=='finance'||fileMeta.appProperties?.visibility!=='private')return {allowed:false,statusCode:403,isPublic:false,error:'Comprovante protegido'};
+    try{
+      const user=await validateUserAuth(req.headers?.authorization);
+      await authorizeFinanceFiles(createScopedUserSupabaseClient(req.headers.authorization.replace(/^Bearer\s+/i,'')),user.id);
+      return {allowed:true,statusCode:200,isPublic:false,user};
+    }catch{return {allowed:false,statusCode:req.headers?.authorization?403:401,isPublic:false,error:'Acesso restrito ao Financeiro.'};}
+  }
   // BI files never fall back to public references or generic internal access.
   if(contextTag==='bi-analysis') {
     if(fileMeta.trashed||fileMeta.appProperties?.app!=='portal_tera'||fileMeta.appProperties?.context!=='bi-analysis'||fileMeta.appProperties?.visibility!=='private')return {allowed:false,statusCode:403,isPublic:false,error:'Análise protegida'};

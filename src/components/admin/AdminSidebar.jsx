@@ -4,11 +4,13 @@ import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { canShowTeamRegistry } from '@/lib/teamRegistry';
+import { canShowFinance } from '@/lib/finance';
 
 const PANELS = [
   ['pdis','Todos os PDIs',ClipboardList],
   ['management_readonly','Gestão-leitura',Eye],
   ['member_registry','Cadastro dos membros',ContactRound],
+  ['finance','Financeiro',ClipboardList],
   ['page_visibility','Visibilidade de Páginas',Eye],
   ['users','Usuários',Users],
   ['tournament','Torneio',Clock],
@@ -23,7 +25,7 @@ const PANELS = [
 
 export function AdminPanelMenu({ user, onSelected }) {
   return <TabsList aria-label="Painéis do administrador" className="flex h-auto w-full flex-col items-stretch gap-1 bg-transparent p-0">
-    {PANELS.filter(([key])=>key!=='member_registry'||canShowTeamRegistry(user)).map(([key,label,Icon])=>
+    {PANELS.filter(([key])=>(key!=='member_registry'||canShowTeamRegistry(user))&&(key!=='finance'||canShowFinance(user))).map(([key,label,Icon])=>
       <TabsTrigger key={key} value={key} onClick={onSelected} className="min-h-11 w-full justify-start whitespace-normal rounded-lg px-3 py-3 text-left text-sm text-gray-300 data-[state=active]:bg-[#E10600] data-[state=active]:text-white"><Icon className="mr-3 h-4 w-4 shrink-0" aria-hidden="true"/><span>{label}</span></TabsTrigger>)}
   </TabsList>;
 }

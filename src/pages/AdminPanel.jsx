@@ -24,12 +24,15 @@ import {ManagementRecords} from '@/components/internal/ManagementReadOnly';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import TeamMemberRegistry from '@/components/admin/TeamMemberRegistry';
 import { canShowTeamRegistry } from '@/lib/teamRegistry';
+import FinanceManagement from '@/components/admin/FinanceManagement';
+import {canShowFinance} from '@/lib/finance';
 
 // E-mail dos admins seed (bootstrap admin) - sempre autorizados
 const SEED_ADMIN_EMAILS = ['teraroboticstl@gmail.com', 'nathannovaes16@gmail.com'];
 
 // Identificadores válidos das guias do Painel Admin
 const VALID_ADMIN_TABS = ['pdis','management_readonly',
+  'finance',
   'member_registry',
   'users',
   'tournament',
@@ -108,7 +111,7 @@ export default function AdminPanel() {
         const userIsAdmin = userData.role === 'admin' || userData.member_role === 'admin' || isSeedAdmin;
         
         // Apenas administradores podem acessar
-        if (!userIsAdmin) {
+        if (!userIsAdmin && !canShowFinance(userData)) {
           navigate(createPageUrl('Home'));
           return;
         }
@@ -132,6 +135,9 @@ export default function AdminPanel() {
   }
 
   if (!user) return null;
+  // A technician without an administrative role receives only Finance here.
+  // Existing panels retain their previous administrative access checks.
+  if(canShowFinance(user)&&user.role!=='admin'&&user.member_role!=='admin'&&!SEED_ADMIN_EMAILS.includes(user.email?.toLowerCase()))return <main className="min-h-screen bg-[#0B0B0D] p-4 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-6"><Link className="inline-block min-h-11 text-red-300 underline" to="/AreaInterna">Voltar à Área Interna</Link><FinanceManagement key={user.id} user={user}/></div></main>;
 
   return (
     <div className="min-h-screen bg-[#0B0B0D] text-white">
@@ -173,9 +179,10 @@ export default function AdminPanel() {
 
       <div className="max-w-[1600px] mx-auto p-4 lg:p-8">
         {/* Tabs Principais */}
-        <Tabs orientation="vertical" className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-6" value={activeTab === 'member_registry' && !canShowTeamRegistry(user) ? DEFAULT_ADMIN_TAB : activeTab} onValueChange={handleTabChange} defaultValue={DEFAULT_ADMIN_TAB}>
+        <Tabs orientation="vertical" className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-6" value={(activeTab === 'member_registry' && !canShowTeamRegistry(user))||(activeTab==='finance'&&!canShowFinance(user)) ? DEFAULT_ADMIN_TAB : activeTab} onValueChange={handleTabChange} defaultValue={DEFAULT_ADMIN_TAB}>
           <AdminSidebar user={user} />
           <section className="min-w-0">
+          {canShowFinance(user)&&<TabsContent value="finance"><FinanceManagement key={user.id} user={user}/></TabsContent>}
           <TabsContent value="pdis"><MemberPdis all /></TabsContent>
           <TabsContent value="management_readonly"><ManagementRecords user={user}/></TabsContent>
           {canShowTeamRegistry(user) && <TabsContent value="member_registry"><TeamMemberRegistry key={user.id} user={user}/></TabsContent>}

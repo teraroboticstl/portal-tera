@@ -3,6 +3,7 @@ import { getDriveErrorInfo, getGoogleDriveClient, resolveTargetFolder, sanitizeF
 import { verifyMediaAccess, isFileReferencedInDb, invalidateFileDbCache } from '../_lib/mediaSecurity.js';
 import { validateUserAuth, validateUploadPermission, supabaseServer, createScopedUserSupabaseClient } from '../_lib/supabaseServer.js';
 import { authorizeMemberPhoto, validateMemberPhoto } from '../_lib/memberPhotos.js';
+import { authorizeFinanceFiles, validateFinanceFile } from '../_lib/financeFiles.js';
 import { canUseProgram } from '../_lib/modalityAccess.js';
 import { parseMultipart } from '../_lib/multipart.js';
 import { cacheAudioBytes } from '../_lib/fllAudioStorage.js';
@@ -26,6 +27,7 @@ const ALLOWED_MIME_TYPES = new Set([
 
 // Contextos permitidos para upload
 const ALLOWED_CONTEXTS = new Set([
+  'finance',
   'member-photos',
   'products',
   'projects',
@@ -122,7 +124,10 @@ export default async function handler(req, res) {
 
       // 4. Validação de permissões baseada no contexto e na role do usuário
       try {
-        if(context==='member-photos') {
+        if(context==='finance') {
+          await authorizeFinanceFiles(createScopedUserSupabaseClient(authHeader.replace(/^Bearer\s+/i,'')),authenticatedUser.id);
+          validateFinanceFile(file);
+        } else if(context==='member-photos') {
           await authorizeMemberPhoto(createScopedUserSupabaseClient(authHeader.replace(/^Bearer\s+/i,'')),authenticatedUser.id,fields.recordId);
           validateMemberPhoto(file);
         } else validateUploadPermission(authenticatedUser, context);
@@ -134,7 +139,7 @@ export default async function handler(req, res) {
       }
 
       // 5. Validação de MIME type
-      if (!ALLOWED_MIME_TYPES.has(file.mimeType)) {
+      if (!ALLOWED_MIME_TYPES.has(file.mimeType) && !(context==='finance'&&file.mimeType==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) {
         return res.status(400).json({
           error: `Tipo de arquivo "${file.mimeType}" não suportado.`,
           allowed: Array.from(ALLOWED_MIME_TYPES)
@@ -313,6 +318,8 @@ export default async function handler(req, res) {
 
       const fileMeta = metaRes.data;
 
+      if(fileMeta.appProperties?.context==='finance')return res.status(409).json({error:'Comprovantes financeiros são preservados no histórico. A exclusão permanente não está disponível pelo portal.'});
+
       if(fileMeta.appProperties?.context==='bi-analysis')return res.status(409).json({error:'Arquive a análise na lixeira recuperável do Drive institucional.'});
       // 2. Impedir exclusão de arquivos que não pertençam comprovadamente ao Portal Tera
       const accessCheck = await verifyMediaAccess({ drive, fileMeta, req });
@@ -394,7 +401,7 @@ export default async function handler(req, res) {
 
       // 3. Headers de conteúdo e cache adequados
       res.setHeader('Content-Type', fileMeta.mimeType || 'application/octet-stream');
-      if(fileMeta.appProperties?.context==='bi-analysis'){res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Content-Security-Policy',"sandbox; default-src 'none'");res.setHeader('Content-Disposition',"attachment; filename*=UTF-8''"+encodeURIComponent(fileMeta.name||'analise').replace(/'/g,'%27'));}
+      if(['bi-analysis','finance'].includes(fileMeta.appProperties?.context)){res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Content-Security-Policy',"sandbox; default-src 'none'");res.setHeader('Content-Disposition',"attachment; filename*=UTF-8''"+encodeURIComponent(fileMeta.name||'arquivo').replace(/'/g,'%27'));}
       if (fileMeta.size) {
         res.setHeader('Content-Length', fileMeta.size);
       }

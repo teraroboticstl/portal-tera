@@ -52,17 +52,23 @@ test('private media never sends token to external URL, checks current actor and 
 
 test('media security: private PDI is author/admin only and record references prevent deletion',async()=>{
  let actor={id:'owner',profile:{status:'approved',portal_internal:true,is_admin:false}};
- let failed=false,published=false;
+ let failed=false,published=false,financeAllowed=false;
  const client={from:table=>{const q={select:()=>q,ilike:()=>q,or:()=>q,eq:()=>q,then:resolve=>resolve({data:[],count:table==='daily_logs'?1:table==='event_medias' && published?1:0,error:failed && table==='meeting_notes'?{message:'offline'}:null})};return q;}};
  const m=await moduleWith(new URL('../api/_lib/mediaSecurity.js',import.meta.url),{
   '/googleDrive.js':{getRootFolderId:async()=>null},
   '/supabaseServer.js':{supabaseServer:client,validateUserAuth:async()=>actor,createScopedUserSupabaseClient:()=>client}
  });
+ client.rpc=async()=>({data:{actor:actor.id,action:'status',allowed:financeAllowed}});
  const fileMeta={id:'personal-file',appProperties:{app:'portal_tera',context:'pdi',visibility:'private',uploaderId:'owner'}};
  const req={headers:{authorization:'Bearer synthetic'}};
  assert.equal((await m.verifyMediaAccess({fileMeta,req})).allowed,true);
  actor={...actor,id:'other'};assert.equal((await m.verifyMediaAccess({fileMeta,req})).statusCode,403);
  actor.profile.is_admin=true;assert.equal((await m.verifyMediaAccess({fileMeta,req})).allowed,true);
+ const financial={id:'receipt',appProperties:{app:'portal_tera',context:'finance',visibility:'private'}};
+ assert.equal((await m.verifyMediaAccess({fileMeta:financial,req})).allowed,false,'generic administrator cannot read receipts');
+ financeAllowed=true;const financialAccess=await m.verifyMediaAccess({fileMeta:financial,req});assert.equal(financialAccess.allowed,true);assert.equal(financialAccess.isPublic,false);
+ assert.equal((await m.verifyMediaAccess({fileMeta:financial,req:{headers:{}}})).statusCode,401);
+ assert.equal((await m.verifyMediaAccess({fileMeta:{...financial,appProperties:{...financial.appProperties,visibility:'public'}},req})).allowed,false);
   for(const tags of [{appProperties:{app:'portal_tera',context:'bi-analysis',visibility:'private',program:'FRC'}},{properties:{context:'bi-analysis'}}]) {
     const withdrawn=await m.verifyMediaAccess({fileMeta:{...fileMeta,...tags,appProperties:tags.appProperties||{app:'portal_tera'}},req});assert.equal(withdrawn.allowed,false);assert.equal(withdrawn.statusCode,403);
   }
