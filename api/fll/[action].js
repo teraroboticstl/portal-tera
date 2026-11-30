@@ -410,6 +410,10 @@ export default async function handler(req, res) {
           });
         }
 
+        // A public audio configuration cannot republish a protected receipt.
+        const {data:audioMetadata}=await drive.files.get({fileId,fields:'appProperties,properties'});
+        if((audioMetadata?.appProperties?.context||audioMetadata?.properties?.context)==='finance')
+          return res.status(403).json({error:'Arquivo indisponível para reprodução pública.'});
         const driveRes = await drive.files.get(
           { fileId, alt: 'media' },
           { responseType: 'arraybuffer' }

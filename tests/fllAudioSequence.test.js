@@ -103,7 +103,7 @@ describe('Cronômetro e Sequência de Áudio FLL BIOGLOW', () => {
       bytes.set(slot, buffer);
       config[slot] = { fileId: slot, mimeType: 'audio/mpeg', sha256: crypto.createHash('sha256').update(buffer).digest('hex') };
     }
-    const cache = new Map(); let downloads = 0, failDownload = false;
+    const cache = new Map(); let downloads = 0, failDownload = false,financialFile=false;
     const logs = [];
     const context = vm.createContext({ Buffer, console: { error(...args) { logs.push(args); } } });
     const stub = exports => new vm.SyntheticModule(Object.keys(exports), function () {
@@ -112,7 +112,7 @@ describe('Cronômetro e Sequência de Áudio FLL BIOGLOW', () => {
     const handler = new vm.SourceTextModule(fs.readFileSync(path.resolve('api/fll/[action].js'), 'utf8'), { context });
     await handler.link(name => {
       if (name.endsWith('supabaseServer.js')) return stub({ validateUserAuth() { throw Error('Unexpected auth'); }, createScopedUserSupabaseClient() { throw Error('Unexpected database'); }, supabaseServer: {} });
-      if (name.endsWith('googleDrive.js')) return stub({ getDriveErrorInfo, getGoogleDriveClient: async () => ({ files: { get: async ({ fileId }) => { if (failDownload) throw new Error('synthetic-sensitive-token'); downloads++; return { data: bytes.get(fileId) }; } } }) });
+      if (name.endsWith('googleDrive.js')) return stub({ getDriveErrorInfo, getGoogleDriveClient: async () => ({ files: { get: async ({ fileId,alt }) => { if (failDownload) throw new Error('synthetic-sensitive-token');if(alt!=='media')return {data:{appProperties:{context:financialFile?'finance':'fll-audio'}}}; downloads++; return { data: bytes.get(fileId) }; } } }) });
       if (name.endsWith('fllSimulations.js')) return stub({ handleFllSimulations() { throw Error('Unexpected simulation'); } });
       if (name.endsWith('fllAudioStorage.js')) return stub({ getActiveFllSeasonData() { throw Error('Unexpected season'); }, getFllAudioConfig: async () => config, SLOT_CANONICAL_MAP: aliases, VALID_SLOTS: Object.keys(slots), getCachedAudioBytes: id => cache.get(id), cacheAudioBytes: (id, value) => cache.set(id, value) });
       throw Error(`Unexpected dependency ${name}`);
@@ -129,6 +129,11 @@ describe('Cronômetro e Sequência de Áudio FLL BIOGLOW', () => {
       assert.strictEqual(crypto.createHash('sha256').update(response.body).digest('hex'), config[canonical].sha256);
     }
     assert.strictEqual(downloads, 3, 'Os aliases reutilizam os bytes em cache dos três slots');
+    cache.clear();financialFile=true;
+    const privateDenied={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;}};
+    await handler.namespace.default({method:'GET',url:'/api/fll/audio',query:{slot:'start'},headers:{}},privateDenied);
+    assert.equal(privateDenied.code,403);assert.equal(downloads,3);assert.equal(cache.size,0);
+    financialFile=false;
     cache.clear(); failDownload = true;
     const denied = { setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
     await handler.namespace.default({ method: 'GET', url: '/api/fll/audio', query: { slot: 'start' }, headers: {} }, denied);
