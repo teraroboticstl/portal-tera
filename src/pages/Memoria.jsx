@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import TeamMemberGallery from '@/components/common/TeamMemberGallery';
 import { motion } from 'framer-motion';
 import {
   Clock, Bot, Users, Shirt, ChevronLeft, ChevronRight, Trophy, MapPin, Calendar, Play, Star
@@ -526,6 +527,7 @@ export default function Memoria() {
 
             {pdiMembers.length === 0 ? (
               <div className="text-center py-24 text-gray-500">
+                <TeamMemberGallery />
                 <Users className="w-16 h-16 mx-auto mb-4 text-gray-800" />
                 <p>Nenhum membro cadastrado ainda.</p>
               </div>

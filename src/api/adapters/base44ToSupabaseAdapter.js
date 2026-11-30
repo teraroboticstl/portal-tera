@@ -143,6 +143,17 @@ export const createEntityAdapter = (entityName, tableName = '') => {
     if (!items || !Array.isArray(items)) return items;
     return items.map(mapItem);
   };
+  async function presentItems(items) {
+    if(actualTableName==='profiles')return withMemberIdentities(supabase,items);
+    if(!['pdis','pdi_frcs'].includes(actualTableName))return items;
+    const linked=items.filter(item=>item.participant_id);
+    const identities=await withMemberIdentities(supabase,linked.map(item=>({id:item.participant_id})));
+    const byId=new Map(identities.filter(item=>item.registry_linked).map(item=>[item.id,item]));
+    return items.map(item=>{
+      const identity=byId.get(item.participant_id);
+      return identity?{...item,member_name:identity.full_name,photo_url:identity.official_photo_url||item.photo_url}:item;
+    });
+  }
 
   return {
     /**
@@ -180,7 +191,7 @@ export const createEntityAdapter = (entityName, tableName = '') => {
         throw error;
       }
       const items=mapItems(data) || [];
-      return actualTableName==='profiles'?withMemberIdentities(supabase,items):items;
+      return presentItems(items);
     },
 
     /**
@@ -264,7 +275,7 @@ export const createEntityAdapter = (entityName, tableName = '') => {
       if (programFilter) {
         items = items.filter(item => item.program === programFilter);
       }
-      return actualTableName==='profiles'?withMemberIdentities(supabase,items):items;
+      return presentItems(items);
     },
 
     /**
@@ -283,7 +294,7 @@ export const createEntityAdapter = (entityName, tableName = '') => {
         throw error;
       }
       const item=mapItem(data);
-      return actualTableName==='profiles'?(await withMemberIdentities(supabase,[item]))[0]:item;
+      return (await presentItems([item]))[0];
     },
 
     /**

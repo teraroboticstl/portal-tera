@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Users, Cog, User, X, Target, BookOpen, Lightbulb, Heart, Sparkles } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import TeamMemberGallery from '@/components/common/TeamMemberGallery';
 
 const PDI_SECTIONS = [
   { key: 'learning_goal', label: 'O que quer aprender nesta temporada', icon: Target },
@@ -139,6 +140,7 @@ export default function Team() {
         </div>
       </section>
 
+      <TeamMemberGallery />
       {/* Stats bar */}
       <section className="py-8 px-6 bg-[#E10600]">
         <div className="max-w-6xl mx-auto">
