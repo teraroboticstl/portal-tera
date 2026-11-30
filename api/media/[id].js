@@ -3,7 +3,7 @@ import { getDriveErrorInfo, getGoogleDriveClient, resolveTargetFolder, sanitizeF
 import { verifyMediaAccess, isFileReferencedInDb, invalidateFileDbCache } from '../_lib/mediaSecurity.js';
 import { validateUserAuth, validateUploadPermission, supabaseServer, createScopedUserSupabaseClient } from '../_lib/supabaseServer.js';
 import { authorizeMemberPhoto, validateMemberPhoto } from '../_lib/memberPhotos.js';
-import { authorizeFinanceFiles, validateFinanceFile } from '../_lib/financeFiles.js';
+import { authorizeFinanceFiles, validateFinanceFile, assertPrivateFinanceFolder } from '../_lib/financeFiles.js';
 import { canUseProgram } from '../_lib/modalityAccess.js';
 import { parseMultipart } from '../_lib/multipart.js';
 import { cacheAudioBytes } from '../_lib/fllAudioStorage.js';
@@ -181,6 +181,7 @@ export default async function handler(req, res) {
       if (!canUseProgram(authenticatedUser.profile,fields.program)) return res.status(403).json({error:'Modalidade não autorizada para sua conta.'});
 
       const targetFolderId = await resolveTargetFolder(drive, context, extraMeta);
+      if(context==='finance')await assertPrivateFinanceFolder(drive,targetFolderId);
 
       // 9. Sanitização do nome do arquivo
       const safeFileName = sanitizeFileName(file.filename);

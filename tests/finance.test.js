@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import {financeDatabase} from './helpers/financeDatabase.js';
 import {canShowFinance,parseMoney,validateFinanceImport} from '../src/lib/finance.js';
 import {createFinanceClient} from '../src/api/financeClient.js';
-import {authorizeFinanceFiles,validateFinanceFile} from '../api/_lib/financeFiles.js';
+import {authorizeFinanceFiles,validateFinanceFile,assertPrivateFinanceFolder} from '../api/_lib/financeFiles.js';
 
 test('Finance UI access is limited to approved technicians and the one named administrator',()=>{
  assert.equal(canShowFinance({status:'approved',access_level:'technician'}),true);
@@ -26,6 +26,9 @@ test('financial RPC verifies both session boundaries and protected attachments f
  validateFinanceFile({mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7')});
  assert.throws(()=>validateFinanceFile({mimeType:'application/pdf',buffer:Buffer.from('<html>')}));
  assert.throws(()=>validateFinanceFile({mimeType:'image/svg+xml',buffer:Buffer.from('<svg/>')}));
+ await assertPrivateFinanceFolder({permissions:{list:async()=>({data:{permissions:[{type:'user',role:'owner'}]}})}},'private-folder');
+ for(const permissions of [[],[{type:'anyone',role:'reader'}],[{type:'user',role:'owner'},{type:'user',role:'reader'}],[{type:'domain',role:'reader'}]])
+  await assert.rejects(()=>assertPrivateFinanceFolder({permissions:{list:async()=>({data:{permissions}})}},'shared-folder'));
 });
 
 test('private financial database: import, validation, cash, loans, repayments, audit and authorization',async t=>{

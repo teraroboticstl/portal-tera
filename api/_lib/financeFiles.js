@@ -2,6 +2,11 @@ export async function authorizeFinanceFiles(client,actor){
  const {data,error}=await client.rpc('portal_finance',{p_action:'status',p_data:{}});
  if(error||data?.actor!==actor||data?.action!=='status'||data?.allowed!==true)throw Object.assign(Error('Acesso restrito ao Financeiro.'),{status:403});
 }
+export async function assertPrivateFinanceFolder(drive,folderId){
+ const {data}=await drive.permissions.list({fileId:folderId,fields:'permissions(type,role)',supportsAllDrives:true});
+ if(!data?.permissions?.length||data.permissions.some(p=>p.type!=='user'||p.role!=='owner'))
+  throw Error('A pasta financeira deve ser privada da conta institucional. Nenhum arquivo foi enviado. Revise o compartilhamento dessa pasta com o administrador.');
+}
 export function validateFinanceFile(file){
  const b=file?.buffer;
  const type=file?.mimeType;

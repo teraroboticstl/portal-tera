@@ -237,10 +237,12 @@ export async function getRootFolderId(drive) {
  * Resolve a hierarquia de pastas com base no contexto do upload
  */
 export async function resolveTargetFolder(drive, context, extraMeta = {}) {
+  // Financial evidence must not inherit the public/site root's sharing.
+  // Access through the portal is authorized separately for each request.
+  if(context==='finance')return ensureFolderPath(drive,'root',['Portal Tera - Financeiro Restrito']);
   const rootId = await getRootFolderId(drive);
 
   const contextMap = {
-    'finance': ['07. Financeiro Restrito'],
     'member-photos': ['01. Institucional & Marketing', 'Fotos Oficiais dos Membros'],
     'products': ['02. Produtos (TeraShop)'],
     'projects': ['03. Projetos Sociais'],
