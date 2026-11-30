@@ -6,12 +6,24 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { transform } from 'sucrase';
 import { pathToFileURL } from 'node:url';
-import { INTERNAL_PAGES, canDisplayPage, canDisplayModality, visibilityKey } from '../src/lib/internalPageVisibility.js';
+import { INTERNAL_PAGES, canDisplayPage, canDisplayPageInMenu, canDisplayModality, visibilityKey } from '../src/lib/internalPageVisibility.js';
+import {canShowPublicNavigation,filterNavigation} from '../src/lib/navigationVisibility.js';
 import { createPageVisibilityClient } from '../src/api/pageVisibilityClient.js';
 import {BI_PAGES,BI_METRICS} from '../src/lib/teraBi.js';
 
 const packet = (admin=false) => ({ actor:'member', is_admin:admin, all_modalities:true,
   pages:Object.fromEntries(INTERNAL_PAGES.map(([key])=>[key,{visible:true,revision:0}])) });
+
+test('hidden links disappear for administrators while direct review remains available; nested public menu shares flags',()=>{
+ const snapshot=packet(true);snapshot.pages.InternalOperations.visible=false;
+ assert.equal(canDisplayPage('InternalOperations',snapshot,'member'),true);
+ assert.equal(canDisplayPageInMenu('InternalOperations',snapshot,'member'),false);
+ const items=[{label:'History',children:[{path:'Memorial#year'},{path:'EventGalleryPublic'}]},{path:'Home'},{label:'Empty',children:[{path:'Memorial'}]}];
+ const result=filterNavigation(items,page=>canShowPublicNavigation(page,{Memorial:false,EventGalleryPublic:true}));
+ assert.equal(result.length,2);assert.deepEqual(result[0].children,[{path:'EventGalleryPublic'}]);
+ assert.equal(canShowPublicNavigation('Memorial',null),false);
+ assert.equal(canShowPublicNavigation('AVA',null),true);
+});
 
 test('catalogue covers content routes; recovery, audit and the permission-filtered BI navigation hub stay available', () => {
   const config=fs.readFileSync(new URL('../src/pages.config.js',import.meta.url),'utf8');
@@ -86,7 +98,7 @@ test('real sidebar removes hidden links; admin tab renders Show/Hide and denies 
       'lucide-react':new Proxy({}, {get:()=>()=>null}),
       '@tanstack/react-query':{useQueryClient:()=>({})},
       '@/lib/internalPageVisibility':{INTERNAL_PAGES},
-      '@/lib/usePageVisibility':{usePageVisibility:()=>({actor:'member',snapshot:data,canShow:page=>canDisplayPage(page,data,'member'),canShowModality:mode=>canDisplayModality(mode,data,'member')})}};
+      '@/lib/usePageVisibility':{usePageVisibility:()=>({actor:'member',snapshot:data,canShow:page=>canDisplayPage(page,data,'member'),canShowInMenu:page=>canDisplayPageInMenu(page,data,'member'),canShowModality:mode=>canDisplayModality(mode,data,'member')})}};
     vm.runInNewContext(transform(source,{transforms:['jsx','imports']}).code,{module,exports:module.exports,require:name=>mocks[name]});
     return module.exports.default;
   };
@@ -117,7 +129,7 @@ test('real sidebar removes hidden links; admin tab renders Show/Hide and denies 
   assert.doesNotMatch(render(Nav),/href="\/InternalFTC"/);
   data.is_admin=true;
   for(const program of ['FRC','FTC','FLL']) assert.match(render(Nav),new RegExp(`href="/Internal${program}BI"`));
-  assert.match(render(Nav),/href="\/InternalRiskAnalysis"/);
+  assert.doesNotMatch(render(Nav),/href="\/InternalRiskAnalysis"/);
   assert.match(render(Management),/aria-label="Mostrar Análise de Risco"/);
   assert.match(render(Management),/aria-label="Ocultar Logs Diários"/);
 });
@@ -157,6 +169,7 @@ test('isolated PostgreSQL: RLS, admin-only mutation, persistence, revision confl
       CREATE FUNCTION public.is_admin() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT auth.uid()='${admin}'::uuid $$;
       CREATE FUNCTION public.portal_internal_access() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT auth.uid() IN ('${admin}'::uuid,'${member}'::uuid,'${trainee}'::uuid) $$;`);
     await db.exec(migration);
+    await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261129_public_navigation_visibility.sql',import.meta.url),'utf8'));
     // Current catalogue includes the new demands route. Validate the additive
     // migration composition rather than rewriting the historical seed list.
     await db.exec(`CREATE TABLE profiles(id uuid PRIMARY KEY);
@@ -184,6 +197,11 @@ test('isolated PostgreSQL: RLS, admin-only mutation, persistence, revision confl
     assert.equal((await db.query('SELECT * FROM public.portal_page_visibility')).rows.length,0);
     await assert.rejects(snap(),/ACCESS_DENIED/);
     await login('', 'anon'); await assert.rejects(snap(),/permission denied/);
+    assert.deepEqual((await db.query('SELECT portal_public_navigation() AS flags')).rows[0].flags,{Memorial:true,EventGalleryPublic:true});
+    await assert.rejects(db.exec('SELECT * FROM portal_page_visibility'),/permission denied/);
+    await login(admin);await set('InternalMemorial',false,0);
+    await login('', 'anon');
+    assert.deepEqual((await db.query('SELECT portal_public_navigation() AS flags')).rows[0].flags,{Memorial:false,EventGalleryPublic:true});
     await login(admin); await set('InternalRiskAnalysis',true,1);
     assert.equal((await snap()).pages.InternalRiskAnalysis.visible,true);
     await set('InternalRiskAnalysis',false,2);

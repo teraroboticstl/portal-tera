@@ -524,12 +524,12 @@ export default function Memoria() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <h2 className="text-3xl font-black mb-4">MEMBROS & TÉCNICOS</h2>
             <p className="text-gray-400 mb-10">Todos que fizeram e fazem parte da história da TeraRobotics.</p>
+            <TeamMemberGallery />
 
             {pdiMembers.length === 0 ? (
               <div className="text-center py-24 text-gray-500">
-                <TeamMemberGallery />
                 <Users className="w-16 h-16 mx-auto mb-4 text-gray-800" />
-                <p>Nenhum membro cadastrado ainda.</p>
+                <p>Nenhum PDI disponível neste recorte.</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">

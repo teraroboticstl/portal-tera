@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { supabase } from '@/api/supabaseClient';
 import { createPageVisibilityClient } from '@/api/pageVisibilityClient';
-import { canDisplayPage, canDisplayModality } from './internalPageVisibility';
+import { canDisplayPage, canDisplayPageInMenu, canDisplayModality } from './internalPageVisibility';
 
 export const pageVisibilityClient = createPageVisibilityClient(supabase);
 export const pageVisibilityQueryKey = actor => ['page-visibility', actor];
@@ -27,5 +27,5 @@ export function usePageVisibility() {
     previousScope.current = scope;
     if (changed) cache.resetQueries({predicate:q=>q.queryKey[0]!=='page-visibility'});
   },[scope,cache]);
-  return { ...query, actor, snapshot, canShow: page => canDisplayPage(page, snapshot, actor), canShowModality: program => canDisplayModality(program,snapshot,actor) };
+  return { ...query, actor, snapshot, canShow: page => canDisplayPage(page, snapshot, actor), canShowInMenu:page=>canDisplayPageInMenu(page,snapshot,actor), canShowModality: program => canDisplayModality(program,snapshot,actor) };
 }

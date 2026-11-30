@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { useAuth } from '@/lib/AuthContext';
 import UserAvatar from '@/components/common/UserAvatar';
+import { usePublicNavigation } from '@/lib/usePublicNavigation';
+import { filterNavigation } from '@/lib/navigationVisibility';
 import { Menu, X, ChevronDown, ChevronRight, LogOut, Settings, LayoutDashboard, Calendar } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
@@ -489,6 +491,8 @@ function MobileNavGroup({ item, currentPageName, onClose }) {
 
 export default function Layout({ children, currentPageName }) {
   const { user, isLoadingAuth: loading, logout, navigateToLogin } = useAuth();
+  const {canShow:canShowNavigation}=usePublicNavigation();
+  const navigationItems=filterNavigation(PUBLIC_NAV_ITEMS,canShowNavigation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => { 
@@ -522,7 +526,7 @@ export default function Layout({ children, currentPageName }) {
 
             {/* Desktop nav */}
             <div className="hidden xl:flex items-center gap-0.5 flex-1 justify-center">
-              {PUBLIC_NAV_ITEMS.map((item) => {
+              {navigationItems.map((item) => {
                 if (item.type === 'link') {
                   const isActive = currentPageName === item.path;
                   return (
@@ -647,7 +651,7 @@ export default function Layout({ children, currentPageName }) {
                   </Link>
                 </div>
 
-                {PUBLIC_NAV_ITEMS.map((item) => {
+                {navigationItems.map((item) => {
                   if (item.type === 'link') {
                     const isSelected = currentPageName === item.path;
                     return (
@@ -783,8 +787,8 @@ export default function Layout({ children, currentPageName }) {
                       <Link to={createPageUrl('Engineering')} className="block text-gray-500 hover:text-[#E10600] transition-colors">Desenvolvimento</Link>
                       <Link to={createPageUrl('CADs')} className="block text-gray-500 hover:text-[#E10600] transition-colors">CADs</Link>
                       <Link to={createPageUrl('Memoria')} className="block text-gray-500 hover:text-[#E10600] transition-colors">Memória Tera</Link>
-                      <Link to={createPageUrl('Memorial')} className="block text-gray-500 hover:text-[#E10600] transition-colors">Memorial</Link>
-                      <Link to={createPageUrl('EventGalleryPublic')} className="block text-gray-500 hover:text-[#E10600] transition-colors">Galeria</Link>
+                      {canShowNavigation('Memorial')&&<Link to={createPageUrl('Memorial')} className="block text-gray-500 hover:text-[#E10600] transition-colors">Memorial</Link>}
+                      {canShowNavigation('EventGalleryPublic')&&<Link to={createPageUrl('EventGalleryPublic')} className="block text-gray-500 hover:text-[#E10600] transition-colors">Galeria</Link>}
                     </div>
 
                     <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Mais</p>

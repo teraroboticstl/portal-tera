@@ -15,6 +15,7 @@ export default function PageVisibilityManagement() {
       const result = await pageVisibilityClient.set(actor, key, !current.visible, current.revision);
       queryClient.setQueryData(pageVisibilityQueryKey(actor), result);
       await queryClient.invalidateQueries({ queryKey: pageVisibilityQueryKey(actor) });
+      await queryClient.invalidateQueries({ queryKey:['public-navigation-visibility'] });
       setMessage(`${label}: ${result.pages[key].visible ? 'visível' : 'oculta'} para usuários comuns.`);
     } catch {
       setMessage('Não foi possível salvar. A configuração pode ter sido alterada por outro administrador. Atualize antes de tentar novamente.');
@@ -23,7 +24,7 @@ export default function PageVisibilityManagement() {
   }
   return <section className="rounded-2xl border border-[#1F222B] bg-[#111217] p-4 sm:p-6">
     <h2 className="text-xl font-bold mb-2">Visibilidade de Páginas</h2>
-    <p className="text-[#B8BDC7] mb-4">Páginas ocultas saem do menu e ficam indisponíveis pelo endereço direto para usuários comuns. Administradores continuam acessando. Dashboard, Painel Admin, site público e cursos permanecem disponíveis.</p>
+    <p className="text-[#B8BDC7] mb-4">Páginas ocultas saem dos menus, inclusive para administradores. As páginas internas ficam indisponíveis pelo endereço direto para usuários comuns; administradores podem acessá-las para revisão. Memorial e Galeria também saem do menu público e do rodapé. Dashboard, Painel Admin e cursos permanecem disponíveis.</p>
     <p role="status" className="mb-4">{message}</p>
     {isError ? <div role="alert">Não foi possível carregar a configuração. <button onClick={() => refetch()} className="text-red-400 underline">Tentar novamente</button></div>
       : !snapshot ? <p>Carregando páginas…</p>

@@ -38,3 +38,8 @@ export function canDisplayPage(page, snapshot, actor) {
   if (!actor || snapshot?.actor !== actor) return false;
   return snapshot.is_admin === true || snapshot.pages?.[key]?.visible === true;
 }
+export function canDisplayPageInMenu(page,snapshot,actor){
+  const key=visibilityKey(page);
+  if(!key)return true;
+  return Boolean(actor && snapshot?.actor===actor && snapshot.pages?.[key]?.visible===true);
+}

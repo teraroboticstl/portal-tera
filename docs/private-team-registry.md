@@ -48,8 +48,6 @@ O Técnico busca uma conta por nome/e-mail confirmado e confirma a identidade. V
 
 Escritas exigem revisão do registro; mesclagem também exige revisão da ficha de destino. Importações e vínculos são serializados. Alteração concorrente exige recarregar, sem sobrescrever silenciosamente. Reimportação não troca vínculos anteriores nem refaz um desvínculo deliberado.
 
-## Preenchimento pessoal
-
 ## Identidade oficial e apresentação da ficha — 29/11/2026
 
 A migração incremental `20261129_team_registry_official_identity.sql` mantém a foto oficial separada do avatar e dos metadados OAuth. Apenas os editores já autorizados podem gravar ou retirar essa foto, com verificação de revisão. O upload usa o Drive institucional existente, na pasta Institucional & Marketing / Fotos Oficiais dos Membros, aceita JPG/PNG/WebP de até 4 MB e verifica a assinatura do arquivo no servidor. Não altera credenciais, escopos Google, níveis ou matrículas.
@@ -59,6 +57,8 @@ Perfis vinculados usam o nome da ficha; a foto oficial tem prioridade sobre a fo
 Na ficha, contatos do integrante, responsáveis e documentos aparecem primeiro; Status, Salvar e Fechar ficha ficam no cabeçalho. As cores são Ativo verde, Convidado laranja, Ex Membro vermelho e Mentor azul. O valor interno `visitor` permanece compatível com os registros anteriores.
 
 Validação desta etapa: 328 testes aprovados, sem falhas ou testes ignorados; lint aprovado e build local aprovado com configuração sintética de desenvolvimento. Os testes executam as migrações em PostgreSQL isolado e verificam escopo de edição, projeção pública sem campos privados, nomes/fotos prioritários, revisão e retirada da foto. Aplicação no Supabase realizada sem alteração dos 75 cadastros existentes.
+
+## Preenchimento pessoal
 
 Após ativação, membros aprovados recebem solicitação no acesso ao portal. O diálogo mostra apenas campos pessoais ausentes. Dados preenchidos são imutáveis para o membro; correções devem ser feitas por Técnico. Usuário não pode escolher outro `user_id`, consultar outras fichas ou editar campos administrativos. O aviso pode ser adiado, retornando no próximo acesso; não desconfigura os gates de recadastro/PDI já existentes.
 
