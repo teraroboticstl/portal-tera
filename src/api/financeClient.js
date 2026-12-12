@@ -6,6 +6,14 @@ export function createFinanceClient(client){
   const after=await client.auth.getUser();
   if(response.error||after.error||after.data?.user?.id!==actor||response.data?.actor!==actor||response.data?.action!==action||response.data?.allowed!==true){
    if(response.error?.code==='42501')throw Error('Financeiro restrito aos Técnicos e à conta administradora autorizada.');
+   if(response.error?.message?.includes('FINANCE_YEAR_CLOSED'))throw Error('Este exercício está fechado. A compensação deve ser registrada em um exercício aberto; os lançamentos históricos ficam preservados.');
+   if(response.error?.message?.includes('FINANCE_ALREADY_CLOSED'))throw Error('Este exercício já foi encerrado. Atualize a consulta.');
+   if(response.error?.message?.includes('FINANCE_CLOSE_PREVIOUS'))throw Error('Encerre primeiro os exercícios anteriores existentes no histórico.');
+   if(response.error?.message?.includes('FINANCE_PENDING_REVIEW'))throw Error('Revise os registros pendentes ou confirme expressamente sua exclusão dos saldos do fechamento.');
+   if(response.error?.message?.includes('FINANCE_OPENING_EXISTS'))throw Error('O próximo exercício já tem um saldo inicial. Confira a abertura existente para evitar duplicação.');
+   if(response.error?.message?.includes('FINANCE_OPENING_MISMATCH'))throw Error('O saldo transportado não coincide com o encerramento anterior. A operação foi cancelada para revisão.');
+   if(response.error?.message?.includes('FINANCE_OPENING_PROTECTED'))throw Error('Este saldo inicial está vinculado ao fechamento anterior e não pode ser alterado isoladamente.');
+   if(response.error?.message?.includes('FINANCE_COMMITMENT_PROTECTED'))throw Error('Este lançamento está vinculado a restos a pagar ou receber. Utilize o controle de compensações para preservar o vínculo.');
    if(response.error?.message?.includes('FINANCE_EXCESS_REIMBURSEMENT'))throw Error('O reembolso excede o saldo disponível deste empréstimo.');
    if(response.error?.message?.includes('FINANCE_BATCH_CHANGED'))throw Error('Os saldos ou a seleção mudaram. Nenhum novo reembolso foi registrado. Atualize os lançamentos e confira novamente o total.');
    if(response.error?.message?.includes('FINANCE_NOT_REIMBURSABLE'))throw Error('Um lançamento não está disponível para reembolso. Atualize a consulta e confira a seleção.');

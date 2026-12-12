@@ -15,6 +15,7 @@ function load(query){
   '@/api/googleDriveClient':{uploadToGoogleDrive:()=>{throw Error('UNEXPECTED_UPLOAD');}},'@/lib/finance':finance,
   '@/components/ui/button':{Button:({children,...props})=>React.createElement('button',props,children)},
   '@/components/admin/FinanceTotalReimbursement':{__esModule:true,default:()=>null},
+  '@/components/admin/FinanceYearClosing':{__esModule:true,default:()=>null},
   '@/components/admin/FinanceOverview':{__esModule:true,default:()=>null},
   '@/components/ui/dialog':{Dialog:({open,children})=>open?children:null,DialogContent:Box,DialogTitle:Box,DialogDescription:Box}};
  vm.runInNewContext(transform(fs.readFileSync(new URL('../src/components/admin/FinanceManagement.jsx',import.meta.url),'utf8'),{transforms:['jsx','imports']}).code,{module,exports:module.exports,require:name=>{assert.ok(name in mocks,name);return mocks[name];},Intl,Date});
