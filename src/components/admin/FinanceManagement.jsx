@@ -33,7 +33,8 @@ export function FinanceEditor({user,record,catalog,onSaved,onClose}){
  },[query.data?.entry?.revision,user.id]);
  const paid=(packet?.reimbursements||[]).reduce((sum,r)=>sum+r.amount_cents,0);
  const balance=Math.max(0,(current?.advance_cents||0)-paid);
- const set=(key,value)=>setForm(f=>purchaseDetails(f,key,value));
+ const importedPurchase=!!id&&!!current?.source_hash&&current.incoming_cents===0&&current.outgoing_cents+current.advance_cents>0&&!(current.outgoing_cents>0&&current.advance_cents>0)&&current.details.kind!=='in_kind';
+ const set=(key,value)=>setForm(f=>purchaseDetails(importedPurchase&&key==='funding'&&f.kind==='historical'?{...f,kind:current.advance_cents>0?'advance':'expense'}:f,key,value));
  async function run(fn){setBusy(true);setError('');setNotice('');try{await fn();}catch(e){setError(e.message);}finally{setBusy(false);}}
  async function refresh(){await cache.invalidateQueries({queryKey:['finance-entry',user.id,id]});await cache.invalidateQueries({queryKey:['finance',user.id]});await cache.invalidateQueries({queryKey:['finance-dashboard',user.id]});}
  async function upload(event){
@@ -64,12 +65,15 @@ export function FinanceEditor({user,record,catalog,onSaved,onClose}){
    {current.voided&&<p className="text-red-300">Cancelado; preservado no histórico e fora dos totais.</p>}
   </div>}
   <form className="space-y-4" onSubmit={e=>{e.preventDefault();run(async()=>{
-   const result=await call(user.id,'save',id?{id,revision:current.revision,details:form,track_advance:track}:{request_id:requestId,entry_date:date,payment_date:paymentDate,amount_cents:parseMoney(amount),details:form});
+   const submitted=importedPurchase&&form.kind==='historical'&&form.funding==='personal_loan'?{...form,kind:'advance'}:form;
+   const action=importedPurchase&&['expense','advance'].includes(submitted.kind)?'reclassify_purchase':'save';
+   const result=await call(user.id,action,id?{id,revision:current.revision,details:submitted,track_advance:track}:{request_id:requestId,entry_date:date,payment_date:paymentDate,amount_cents:parseMoney(amount),details:form});
    await onSaved(result.id);if(id)setNotice('Descrição e classificação atualizadas.');
   });}}>
    <fieldset disabled={busy||current?.voided} className="grid gap-4 sm:grid-cols-2">
-    {!!id&&!current.source_hash&&['expense','advance'].includes(current.details.kind)&&<div className="sm:col-span-2"><Field label="Como esta compra foi paga?"><select disabled={paid>0} className={input} value={form.kind} onChange={e=>set('kind',e.target.value)}><option value="expense">Com o caixa do time</option><option value="advance">Com recurso particular, a reembolsar ao credor</option></select></Field>{form.kind!==current.details.kind&&<p className="mt-2 text-sm text-amber-200">Ao salvar, o mesmo valor será transferido entre saída do caixa e dívida a reembolsar. O lançamento, a data e os comprovantes serão preservados.</p>}</div>}
+    {!!id&&(importedPurchase||(!current.source_hash&&['expense','advance'].includes(current.details.kind)))&&<div className="sm:col-span-2"><Field label="Como esta compra foi paga?"><select disabled={paid>0} className={input} value={form.kind==='historical'&&form.funding==='personal_loan'?'advance':form.kind} onChange={e=>set('kind',e.target.value)}>{importedPurchase&&<option value="historical">Histórico da planilha — escolha a classificação</option>}<option value="expense">Com o caixa do time</option><option value="advance">Com recurso particular, a reembolsar ao credor</option></select></Field>{form.kind!==current.details.kind&&<p className="mt-2 text-sm text-amber-200">Ao salvar, o mesmo valor será transferido entre saída do caixa e dívida a reembolsar. O lançamento, a data e os comprovantes serão preservados.</p>}</div>}
     {!id&&<><Field label="Tipo de lançamento"><select className={input} value={form.kind} onChange={e=>set('kind',e.target.value)}>{KINDS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></Field><Field label="Valor (R$)"><input required inputMode="decimal" placeholder="0,00" className={input} value={amount} onChange={e=>setAmount(e.target.value)}/></Field><Field label="Data do lançamento"><input required type="date" className={input} value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="Data do pagamento (se houver)"><input type="date" className={input} value={paymentDate} onChange={e=>setPaymentDate(e.target.value)}/></Field></>}
+    {importedPurchase&&<p className="sm:col-span-2 text-sm text-slate-400">A classificação desta compra pode ser corrigida sem apagar o lançamento. Os valores originais continuam preservados no histórico da planilha; validar linhas pendentes é uma operação separada.</p>}
     <div className="sm:col-span-2"><Field label="Descrição"><textarea required maxLength={1000} className={input} value={form.description||''} onChange={e=>set('description',e.target.value)}/></Field></div>
     <Field label="Credor / origem / responsável"><input required={['advance','loan_cash'].includes(form.kind)} list="finance-creditors" maxLength={180} className={input} value={form.counterparty||''} onChange={e=>set('counterparty',e.target.value)}/></Field>
     <Field label="Origem dos recursos"><select className={input} value={form.funding} onChange={e=>set('funding',e.target.value)}>{FUNDING.filter(([key])=>id||key!=='historical').map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></Field>
