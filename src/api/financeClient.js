@@ -7,6 +7,8 @@ export function createFinanceClient(client){
   if(response.error||after.error||after.data?.user?.id!==actor||response.data?.actor!==actor||response.data?.action!==action||response.data?.allowed!==true){
    if(response.error?.code==='42501')throw Error('Financeiro restrito aos Técnicos e à conta administradora autorizada.');
    if(response.error?.message?.includes('FINANCE_EXCESS_REIMBURSEMENT'))throw Error('O reembolso excede o saldo disponível deste empréstimo.');
+   if(response.error?.message?.includes('FINANCE_BATCH_CHANGED'))throw Error('Os saldos ou a seleção mudaram. Nenhum novo reembolso foi registrado. Atualize os lançamentos e confira novamente o total.');
+   if(response.error?.message?.includes('FINANCE_NOT_REIMBURSABLE'))throw Error('Um lançamento não está disponível para reembolso. Atualize a consulta e confira a seleção.');
    if(response.error?.message?.includes('FINANCE_STALE'))throw Error('Este registro foi atualizado. Reabra-o antes de salvar.');
    if(response.error?.message?.includes('FINANCE_REVIEW_REQUIRED'))throw Error('Este lançamento exige revisão: somente compras sem entrada e sem divisão entre caixa e empréstimo podem ser reclassificadas.');
    if(response.error?.message?.includes('FINANCE_HAS_REIMBURSEMENTS'))throw Error('Este lançamento já possui reembolsos. A classificação não pode retirar ou ocultar a dívida e os pagamentos registrados.');

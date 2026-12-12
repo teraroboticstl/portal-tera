@@ -14,6 +14,7 @@ function load(query){
   '@/api/supabaseClient':{supabase:{}},'@/api/financeClient':{createFinanceClient:()=>()=>{throw Error('UNEXPECTED_REQUEST');}},
   '@/api/googleDriveClient':{uploadToGoogleDrive:()=>{throw Error('UNEXPECTED_UPLOAD');}},'@/lib/finance':finance,
   '@/components/ui/button':{Button:({children,...props})=>React.createElement('button',props,children)},
+  '@/components/admin/FinanceTotalReimbursement':{__esModule:true,default:()=>null},
   '@/components/admin/FinanceOverview':{__esModule:true,default:()=>null},
   '@/components/ui/dialog':{Dialog:({open,children})=>open?children:null,DialogContent:Box,DialogTitle:Box,DialogDescription:Box}};
  vm.runInNewContext(transform(fs.readFileSync(new URL('../src/components/admin/FinanceManagement.jsx',import.meta.url),'utf8'),{transforms:['jsx','imports']}).code,{module,exports:module.exports,require:name=>{assert.ok(name in mocks,name);return mocks[name];},Intl,Date});
@@ -39,4 +40,14 @@ test('authorized finance screen labels hidden rows pending and keeps them separa
  const html=renderToStaticMarkup(React.createElement(Panel,{user:{id:'tech',status:'approved',access_level:'technician'}}));
  assert.match(html,/Aguardando validação para compor o caixa/);assert.match(html,/Hidden source row/);
  assert.doesNotMatch(html,/Validar e incluir no caixa/,'validation requires opening the specific record and reviewing its effect');
+});
+
+test('only validated active debts expose total reimbursement and selection controls',()=>{
+ const base={entry_date:'2026-12-01',details:{description:'Synthetic debt'},incoming_cents:0,outgoing_cents:0,advance_cents:1000,reimbursed_cents:200,track_advance:true,included:true,voided:false};
+ const items=[{...base,id:'open'}, {...base,id:'pending',included:false},{...base,id:'cancelled',voided:true},{...base,id:'paid',reimbursed_cents:1000},{...base,id:'historical',track_advance:false}];
+ const {default:Panel}=load({data:{actor:'tech',summary:{count:5,pending:1,incoming_cents:0,outgoing_cents:0,reimbursement_cash_cents:200,outstanding_cents:800},years:[2026],imports:[],reimbursements:[],items}});
+ const html=renderToStaticMarkup(React.createElement(Panel,{user:{id:'tech',status:'approved',access_level:'technician'}}));
+ assert.equal((html.match(/>Reembolsar total</g)||[]).length,1);
+ assert.equal((html.match(/aria-label="Selecionar reembolso/g)||[]).length,1);
+ assert.match(html,/Reembolsar selecionados/);assert.match(html,/Selecionar todos os reembolsáveis desta página/);
 });
