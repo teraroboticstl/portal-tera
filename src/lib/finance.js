@@ -2,6 +2,27 @@ export const FUNDING=[['campaign','Campanha beneficente'],['donation','Doação'
 export const KINDS=[['income','Entrada de dinheiro'],['expense','Compra / despesa paga pelo time'],['advance','Compra com recurso particular a reembolsar'],['loan_cash','Empréstimo recebido em dinheiro'],['in_kind','Doação / patrocínio em material ou serviço'],['opening','Saldo inicial']];
 export function canShowFinance(user){return user?.status==='approved' && user?.access_level!=='management_readonly' && (user.access_level==='technician'||user.email?.trim().toLowerCase()==='teraroboticstl@gmail.com');}
 export const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(cents||0)/100);
+export function purchaseDetails(details,key,value){
+ const next={...details,[key]:value};
+ if(key==='kind'){
+  if(['advance','loan_cash'].includes(value))next.funding='personal_loan';
+  else if(value==='expense'&&next.funding==='personal_loan')next.funding='team';
+ }
+ if(key==='funding'&&['expense','advance'].includes(next.kind))next.kind=value==='personal_loan'?'advance':'expense';
+ if(next.kind==='expense')next.status='PAGO PELO CAIXA';
+ if(['advance','loan_cash'].includes(next.kind))next.status='A REEMBOLSAR';
+ return next;
+}
+export function financialStatus(record,paid=record?.reimbursed_cents||0){
+ if(record?.voided)return 'Cancelado';
+ if(record?.included===false)return 'Aguardando validação';
+ if(record?.advance_cents>0){
+  if(!record.track_advance)return 'Dívida histórica para revisão';
+  return paid>=record.advance_cents?'Reembolsado':paid>0?'Reembolso parcial':'A reembolsar';
+ }
+ if(record?.details?.kind==='in_kind')return 'Recebido em bens / serviços';
+ return record?.outgoing_cents>0?'Pago pelo caixa':record?.incoming_cents>0?'Recebido':'Sem movimentação de caixa';
+}
 export function parseMoney(value){
  const text=String(value).trim().replace(/\s/g,'');
  if(!/^\d+(?:,\d{1,2})?$/.test(text))throw Error('Informe um valor positivo, usando vírgula para os centavos e sem separador de milhar.');
