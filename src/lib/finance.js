@@ -2,6 +2,7 @@ export const FUNDING=[['campaign','Campanha beneficente'],['donation','Doação'
 export const KINDS=[['income','Entrada de dinheiro'],['expense','Compra / despesa paga pelo time'],['advance','Compra com recurso particular a reembolsar'],['loan_cash','Empréstimo recebido em dinheiro'],['in_kind','Doação / patrocínio em material ou serviço'],['opening','Saldo inicial']];
 export function canShowFinance(user){return user?.status==='approved' && user?.access_level!=='management_readonly' && (user.access_level==='technician'||user.email?.trim().toLowerCase()==='teraroboticstl@gmail.com');}
 export const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(cents||0)/100);
+export const isPayableStatus=value=>['A REEMBOLSAR','REEMBOLSAR','A COMPENSAR','COMPENSAR'].includes(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toUpperCase());
 export function purchaseDetails(details,key,value){
  const next={...details,[key]:value};
  if(key==='kind'){
