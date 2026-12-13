@@ -23,6 +23,10 @@ export function createFinanceClient(client){
    if(response.error?.message?.includes('FINANCE_ALREADY_REIMBURSED'))throw Error('Este lançamento já foi totalmente reembolsado no portal. Revise os pagamentos registrados antes de reabrir a dívida; alterar o status não cancela um pagamento.');
    if(response.error?.message?.includes('FINANCE_REOPEN_CONFIRM_REQUIRED'))throw Error('Confirme o estorno dos reembolsos e o valor atualizado antes de reabrir a dívida.');
    if(response.error?.message?.includes('FINANCE_REOPEN_REASON_REQUIRED'))throw Error('Informe o motivo do estorno para reabrir a dívida.');
+   if(response.error?.message?.includes('FINANCE_AMOUNT_BELOW_REIMBURSED'))throw Error('O valor corrigido é menor que os reembolsos válidos. Estorne primeiro as compensações incorretas antes de reduzir esse valor.');
+   if(response.error?.message?.includes('FINANCE_AMOUNT_REASON_REQUIRED'))throw Error('Informe o motivo da correção do valor.');
+   if(response.error?.message?.includes('FINANCE_AMOUNT_CLASSIFICATION'))throw Error('Informe um valor positivo nos campos existentes. Para mudar entre saída e dívida, use a classificação da compra.');
+   if(response.error?.message?.includes('FINANCE_INVALID_AMOUNT'))throw Error('Informe valores válidos em reais, usando vírgula para os centavos.');
    if(response.error?.message?.includes('FINANCE_CREDITOR_REQUIRED'))throw Error('Informe o credor para registrar o valor a reembolsar.');
    throw Error('Não foi possível confirmar a operação financeira. Atualize a consulta e tente novamente.');
   }
