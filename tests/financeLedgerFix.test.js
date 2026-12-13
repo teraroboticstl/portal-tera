@@ -10,6 +10,12 @@ test('purchase origin and payment classification stay synchronized in the editor
  assert.deepEqual(purchaseDetails(expense,'funding','personal_loan'),{kind:'advance',funding:'personal_loan',status:'A REEMBOLSAR'});
  assert.equal(purchaseDetails({kind:'advance',funding:'personal_loan'},'funding','institution').kind,'expense');
  assert.equal(purchaseDetails(expense,'kind','advance').funding,'personal_loan');
+ for(const kind of ['expense','advance','loan_cash']){
+  const imported={kind,funding:'personal_loan',status:'REEMBOLSADO'};
+  assert.equal(purchaseDetails(imported,'status','À REEMBOLSAR').status,'À REEMBOLSAR');
+  assert.equal(purchaseDetails(imported,'description','Updated description').status,'REEMBOLSADO');
+  assert.equal(purchaseDetails(imported,'status','').status,'');
+ }
  assert.equal(financialStatus({included:true,advance_cents:10000,track_advance:true},3000),'Reembolso parcial');
  assert.equal(financialStatus({included:true,advance_cents:10000,track_advance:true},10000),'Reembolsado');
 });

@@ -70,7 +70,8 @@ export function FinanceEditor({user,record,catalog,onSaved,onClose}){
   </div>}
   <form className="space-y-4" onSubmit={e=>{e.preventDefault();run(async()=>{
    const submitted=importedPurchase&&form.kind==='historical'&&form.funding==='personal_loan'?{...form,kind:'advance'}:form;
-   const action=importedPurchase&&['expense','advance'].includes(submitted.kind)?'reclassify_purchase':'save';
+   const classificationChanged=submitted.kind!==current?.details?.kind||submitted.funding!==current?.details?.funding;
+   const action=importedPurchase&&classificationChanged&&['expense','advance'].includes(submitted.kind)?'reclassify_purchase':'save';
    const result=await call(user.id,action,id?{id,revision:current.revision,details:submitted,track_advance:track}:{request_id:requestId,entry_date:date,payment_date:paymentDate,amount_cents:parseMoney(amount),details:form});
    await onSaved(result.id);if(id)setNotice('Descrição e classificação atualizadas.');
   });}}>
@@ -83,7 +84,7 @@ export function FinanceEditor({user,record,catalog,onSaved,onClose}){
     <Field label="Origem dos recursos"><select className={input} value={form.funding} onChange={e=>set('funding',e.target.value)}>{FUNDING.filter(([key])=>id||key!=='historical').map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></Field>
     <Field label="Núcleo / equipe / modalidade"><input list="finance-nuclei" maxLength={180} className={input} value={form.nucleus||''} onChange={e=>set('nucleus',e.target.value)}/></Field>
     <Field label="Centro de custo"><input list="finance-centers" maxLength={180} className={input} value={form.cost_center||''} onChange={e=>set('cost_center',e.target.value)}/></Field>
-    {current?.source_hash?<Field label="Situação informada na planilha"><input list="finance-statuses" maxLength={180} className={input} value={form.status||''} onChange={e=>set('status',e.target.value)}/></Field>:<Field label="Situação financeira"><output className={`${input} block text-amber-200`}>{['advance','loan_cash'].includes(form.kind)?(paid>0?financialStatus(current,paid):'A reembolsar'):form.kind==='expense'?'Pago pelo caixa':form.kind==='in_kind'?'Recebido em bens / serviços':'Recebido'}</output></Field>}
+    {current?.source_hash?<Field label="Situação informada na planilha"><input list="finance-statuses" maxLength={180} className={input} value={form.status||''} onChange={e=>set('status',e.target.value)}/><span className="mt-1 block text-xs text-gray-400">Texto de referência editável. O saldo financeiro depende da classificação da compra e dos reembolsos registrados.</span></Field>:<Field label="Situação financeira"><output className={`${input} block text-amber-200`}>{['advance','loan_cash'].includes(form.kind)?(paid>0?financialStatus(current,paid):'A reembolsar'):form.kind==='expense'?'Pago pelo caixa':form.kind==='in_kind'?'Recebido em bens / serviços':'Recebido'}</output></Field>}
     <Field label="Fornecedor / estabelecimento"><input maxLength={180} className={input} value={form.supplier||''} onChange={e=>set('supplier',e.target.value)}/></Field>
     <Field label="Número da nota / recibo"><input maxLength={180} className={input} value={form.document_ref||''} onChange={e=>set('document_ref',e.target.value)}/></Field>
     <Field label="Observações"><textarea maxLength={4000} className={input} value={form.notes||''} onChange={e=>set('notes',e.target.value)}/></Field>

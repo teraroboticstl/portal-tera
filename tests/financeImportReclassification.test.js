@@ -21,6 +21,12 @@ test('imported purchases can be explicitly reclassified without losing originals
   let packet=await call(2,'read',{id:row});let after=packet.entry;
   assert.equal(after.outgoing_cents,0);assert.equal(after.advance_cents,18790);assert.equal(after.track_advance,true);assert.equal(after.included,false,'reclassification never validates hidden rows');
   assert.equal(after.source_hash,hash);assert.equal(after.source_row,93);assert.equal(after.entry_date,'2026-08-05');assert.equal(packet.attachments.length,1);
+  for(const status of ['REEMBOLSADO','À REEMBOLSAR']){
+   await call(2,'save',{id:row,revision:after.revision,details:{...after.details,status},track_advance:true});
+   after=(await call(2,'read',{id:row})).entry;
+   assert.equal(after.details.status,status,'metadata-only editing preserves the editable sheet status');
+   assert.equal(after.advance_cents,18790);assert.equal(after.outgoing_cents,0);assert.equal(after.included,false);
+  }
   assert.deepEqual(await scalar('SELECT archive FROM finance_imports WHERE source_hash=$1',[hash]),archive);
   assert.equal((await call(2,'dashboard')).current.outstanding_cents,0);
   await assert.rejects(call(2,'reclassify_purchase',{id:row,revision:before.revision,details:{...details,kind:'advance'}}),/FINANCE_STALE/);

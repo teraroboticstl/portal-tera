@@ -9,8 +9,10 @@ export function purchaseDetails(details,key,value){
   else if(value==='expense'&&next.funding==='personal_loan')next.funding='team';
  }
  if(key==='funding'&&['expense','advance'].includes(next.kind))next.kind=value==='personal_loan'?'advance':'expense';
- if(next.kind==='expense')next.status='PAGO PELO CAIXA';
- if(['advance','loan_cash'].includes(next.kind))next.status='A REEMBOLSAR';
+ if(key==='kind'||key==='funding'){
+  if(next.kind==='expense')next.status='PAGO PELO CAIXA';
+  if(['advance','loan_cash'].includes(next.kind))next.status='A REEMBOLSAR';
+ }
  return next;
 }
 export function financialStatus(record,paid=record?.reimbursed_cents||0){
