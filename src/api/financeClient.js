@@ -20,6 +20,8 @@ export function createFinanceClient(client){
    if(response.error?.message?.includes('FINANCE_STALE'))throw Error('Este registro foi atualizado. Reabra-o antes de salvar.');
    if(response.error?.message?.includes('FINANCE_REVIEW_REQUIRED'))throw Error('Este lançamento exige revisão: somente compras sem entrada e sem divisão entre caixa e empréstimo podem ser reclassificadas.');
    if(response.error?.message?.includes('FINANCE_HAS_REIMBURSEMENTS'))throw Error('Este lançamento já possui reembolsos. A classificação não pode retirar ou ocultar a dívida e os pagamentos registrados.');
+   if(response.error?.message?.includes('FINANCE_ALREADY_REIMBURSED'))throw Error('Este lançamento já foi totalmente reembolsado no portal. Revise os pagamentos registrados antes de reabrir a dívida; alterar o status não cancela um pagamento.');
+   if(response.error?.message?.includes('FINANCE_CREDITOR_REQUIRED'))throw Error('Informe o credor para registrar o valor a reembolsar.');
    throw Error('Não foi possível confirmar a operação financeira. Atualize a consulta e tente novamente.');
   }
   return response.data;
