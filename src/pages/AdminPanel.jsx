@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { 
   Home, LogOut, LayoutDashboard, Shield
@@ -22,70 +22,21 @@ import MemberPdis from '@/components/internal/MemberPdis';
 import PageVisibilityManagement from '@/components/admin/PageVisibilityManagement';
 import {ManagementRecords} from '@/components/internal/ManagementReadOnly';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import AdminPanelHome from '@/components/admin/AdminPanelHome';
+import {adminPanelAccess,canEnterAdminPanel,requestedAdminPanel} from '@/lib/adminPanelAccess';
 import TeamMemberRegistry from '@/components/admin/TeamMemberRegistry';
 import { canShowTeamRegistry } from '@/lib/teamRegistry';
 import FinanceManagement from '@/components/admin/FinanceManagement';
 import {canShowFinance} from '@/lib/finance';
 
-// E-mail dos admins seed (bootstrap admin) - sempre autorizados
-const SEED_ADMIN_EMAILS = ['teraroboticstl@gmail.com', 'nathannovaes16@gmail.com'];
-
-// Identificadores válidos das guias do Painel Admin
-const VALID_ADMIN_TABS = ['pdis','management_readonly',
-  'finance',
-  'member_registry',
-  'users',
-  'tournament',
-  'robots',
-  'sponsors',
-  'products',
-  'fll_simulators',
-  'ava',
-  'season_close',
-  'google_drive',
-  'page_visibility'
-];
-const DEFAULT_ADMIN_TAB = 'users';
-const ADMIN_TAB_STORAGE_KEY = 'portal_tera_admin_active_tab';
-
-/**
- * Recupera e valida a última guia ativa armazenada na sessão da aba
- */
-function getInitialAdminTab() {
-  const requested = new URLSearchParams(window.location.search).get('tab');
-  if (['fll_missions', 'fll_audios', 'fll_simulations'].includes(requested)) return 'fll_simulators';
-  if (VALID_ADMIN_TABS.includes(requested)) return requested;
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      const savedTab = window.sessionStorage.getItem(ADMIN_TAB_STORAGE_KEY);
-      if (['fll_missions', 'fll_audios', 'fll_simulations'].includes(savedTab)) return 'fll_simulators';
-      if (savedTab && VALID_ADMIN_TABS.includes(savedTab)) {
-        return savedTab;
-      }
-    }
-  } catch (err) {
-    console.warn('[AdminPanel] Falha ao ler guia ativa do sessionStorage:', err);
-  }
-  return DEFAULT_ADMIN_TAB;
-}
-
 export default function AdminPanel() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState(getInitialAdminTab);
   const navigate = useNavigate();
 
-  const handleTabChange = (newTab) => {
-    if (VALID_ADMIN_TABS.includes(newTab)) {
-      setActiveTab(newTab);
-      try {
-        if (typeof window !== 'undefined' && window.sessionStorage) {
-          window.sessionStorage.setItem(ADMIN_TAB_STORAGE_KEY, newTab);
-        }
-      } catch (err) {
-        console.warn('[AdminPanel] Falha ao salvar guia ativa no sessionStorage:', err);
-      }
-    }
+  const location = useLocation();
+  const handleTabChange = newTab => {
+    if(newTab==='home'||adminPanelAccess(user,newTab)!=='denied')navigate({pathname:'/AdminPanel',search:newTab==='home'?'':'?tab='+encodeURIComponent(newTab)});
   };
 
   useEffect(() => {
@@ -107,11 +58,7 @@ export default function AdminPanel() {
           return;
         }
         
-        const isSeedAdmin = userData.email && SEED_ADMIN_EMAILS.includes(userData.email.toLowerCase());
-        const userIsAdmin = userData.role === 'admin' || userData.member_role === 'admin' || isSeedAdmin;
-        
-        // Apenas administradores podem acessar
-        if (!userIsAdmin && !canShowFinance(userData)) {
+        if (!canEnterAdminPanel(userData)) {
           navigate(createPageUrl('Home'));
           return;
         }
@@ -135,9 +82,8 @@ export default function AdminPanel() {
   }
 
   if (!user) return null;
-  // A technician without an administrative role receives only Finance here.
-  // Existing panels retain their previous administrative access checks.
-  if(canShowFinance(user)&&user.role!=='admin'&&user.member_role!=='admin'&&!SEED_ADMIN_EMAILS.includes(user.email?.toLowerCase()))return <main className="min-h-screen bg-[#0B0B0D] p-4 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-6"><Link className="inline-block min-h-11 text-red-300 underline" to="/AreaInterna">Voltar à Área Interna</Link><FinanceManagement key={user.id} user={user}/></div></main>;
+  const requestedTab=requestedAdminPanel(location.search);
+  const activeTab=adminPanelAccess(user,requestedTab)==='denied'?'home':requestedTab;
 
   return (
     <div className="min-h-screen bg-[#0B0B0D] text-white">
@@ -150,7 +96,7 @@ export default function AdminPanel() {
               Painel Admin
             </h1>
             <p className="text-[#B8BDC7] text-xs sm:text-sm mt-1">
-              Gerencie usuários, vitrine, robôs, parceiros, projetos e infraestrutura
+              Acesse os subpainéis de administração e consulta disponíveis para sua conta
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
@@ -178,9 +124,8 @@ export default function AdminPanel() {
       </div>
 
       <div className="max-w-[1600px] mx-auto p-4 lg:p-8">
-        {/* Tabs Principais */}
-        <Tabs orientation="vertical" className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-6" value={(activeTab === 'member_registry' && !canShowTeamRegistry(user))||(activeTab==='finance'&&!canShowFinance(user)) ? DEFAULT_ADMIN_TAB : activeTab} onValueChange={handleTabChange} defaultValue={DEFAULT_ADMIN_TAB}>
-          <AdminSidebar user={user} />
+        {activeTab==='home'?<AdminPanelHome user={user} onSelect={handleTabChange}/>:<Tabs orientation="vertical" className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-6" value={activeTab} onValueChange={handleTabChange}>
+          <AdminSidebar user={user} onHome={()=>handleTabChange('home')}/>
           <section className="min-w-0">
           {canShowFinance(user)&&<TabsContent value="finance"><FinanceManagement key={user.id} user={user}/></TabsContent>}
           <TabsContent value="pdis"><MemberPdis all /></TabsContent>
@@ -211,7 +156,7 @@ export default function AdminPanel() {
             <GoogleDriveTestManagement user={user} />
           </TabsContent>
           </section>
-        </Tabs>
+        </Tabs>}
       </div>
     </div>
   );

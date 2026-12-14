@@ -105,6 +105,7 @@ export default function ProtectedRoute({
   // Management never mounts member forms, recadastro/PDI gates or administrative editors.
   // Every consultation is independently authorized by a read-only database RPC.
   if (isManagementReadOnly(user) && user.status === 'approved') {
+    if(typeof window!=='undefined'&&window.location.pathname==='/AdminPanel')return children;
     return <ManagementReadOnly key={user.id} user={user} />;
   }
   const isSeedAdmin = user.email && SEED_ADMIN_EMAILS.includes(user.email.toLowerCase());
