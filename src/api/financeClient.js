@@ -27,6 +27,10 @@ export function createFinanceClient(client){
    if(response.error?.message?.includes('FINANCE_AMOUNT_REASON_REQUIRED'))throw Error('Informe o motivo da correção do valor.');
    if(response.error?.message?.includes('FINANCE_AMOUNT_CLASSIFICATION'))throw Error('Informe um valor positivo nos campos existentes. Para mudar entre saída e dívida, use a classificação da compra.');
    if(response.error?.message?.includes('FINANCE_INVALID_AMOUNT'))throw Error('Informe valores válidos em reais, usando vírgula para os centavos.');
+   if(response.error?.message?.includes('FINANCE_EXCESS_REVERSAL'))throw Error('O estorno excede o total de reembolsos válidos deste lançamento.');
+   if(response.error?.message?.includes('FINANCE_REVERSAL_CHANGED'))throw Error('Os reembolsos mudaram. Reabra o estorno e confira o valor atualizado.');
+   if(response.error?.message?.includes('FINANCE_REVERSAL_INVALID'))throw Error('Informe um valor positivo, um motivo e confirme o estorno.');
+   if(response.error?.message?.includes('FINANCE_NOT_REVERSIBLE'))throw Error('Este lançamento não está disponível para estorno. Atualize a consulta.');
    if(response.error?.message?.includes('FINANCE_CREDITOR_REQUIRED'))throw Error('Informe o credor para registrar o valor a reembolsar.');
    throw Error('Não foi possível confirmar a operação financeira. Atualize a consulta e tente novamente.');
   }
