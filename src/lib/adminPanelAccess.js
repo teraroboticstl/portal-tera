@@ -3,6 +3,12 @@ import {canShowTeamRegistry} from './teamRegistry.js';
 import {isManagementReadOnly} from './accessLevels.js';
 
 // Presentation hints only; each panel and server operation keeps its own guards.
+export const ADMIN_PANEL_GROUPS=[
+ ['people','Pessoas e formação','Cadastros, acesso e desenvolvimento dos integrantes.',['users','member_registry','pdis','ava']],
+ ['competitions','Equipes e competições','Robôs, torneios, simuladores e temporadas.',['robots','tournament','fll_simulators','season_close']],
+ ['resources','Recursos e parcerias','Finanças, patrocinadores e produtos do time.',['finance','sponsors','products']],
+ ['management','Gestão e infraestrutura','Consultas de gestão, páginas e integração com o Drive.',['management_readonly','page_visibility','google_drive']],
+];
 export const ADMIN_PANELS=[
  ['pdis','Todos os PDIs','Consulte os planos de desenvolvimento dos membros.'],
  ['management_readonly','Gestão-leitura','Consulte registros e modalidades do time.'],

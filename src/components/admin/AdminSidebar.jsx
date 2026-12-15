@@ -3,12 +3,12 @@ import { Menu, LayoutDashboard } from 'lucide-react';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import {ADMIN_PANELS,adminPanelAccess} from '@/lib/adminPanelAccess';
+import {ADMIN_PANELS,ADMIN_PANEL_GROUPS,adminPanelAccess} from '@/lib/adminPanelAccess';
 import {PANEL_ICONS,PANEL_ACCESS_LABELS} from './AdminPanelHome';
 
 export function AdminPanelMenu({ user, onSelected }) {
   return <TabsList aria-label="Painéis do administrador" className="flex h-auto w-full flex-col items-stretch gap-1 bg-transparent p-0">
-    {ADMIN_PANELS.map(([key,label])=>{const access=adminPanelAccess(user,key),Icon=PANEL_ICONS[key];return <TabsTrigger key={key} value={key} disabled={access==='denied'} onClick={onSelected} className={`min-h-11 w-full justify-start whitespace-normal rounded-lg px-3 py-3 text-left text-sm text-gray-300 disabled:opacity-40 ${access==='read'?'data-[state=active]:bg-slate-700':'data-[state=active]:bg-[#E10600]'} data-[state=active]:text-white`}><Icon className="mr-3 h-4 w-4 shrink-0" aria-hidden="true"/><span>{label}<span className="mt-0.5 block text-[10px] font-normal opacity-75">{PANEL_ACCESS_LABELS[access]}</span></span></TabsTrigger>;})}
+    {ADMIN_PANEL_GROUPS.map(([group,title,,panels])=><div key={group} role="presentation" className="mb-4 w-full space-y-1 last:mb-0"><h3 className="mb-2 border-b border-white/10 px-3 pb-2 pt-3 text-xs font-semibold text-gray-400">{title}</h3>{panels.map(panel=>ADMIN_PANELS.find(([key])=>key===panel)).map(([key,label])=>{const access=adminPanelAccess(user,key),Icon=PANEL_ICONS[key];return <TabsTrigger key={key} value={key} disabled={access==='denied'} onClick={onSelected} className={`min-h-11 w-full justify-start whitespace-normal rounded-lg px-3 py-3 text-left text-sm text-gray-300 disabled:opacity-40 ${access==='read'?'data-[state=active]:bg-slate-700':'data-[state=active]:bg-[#E10600]'} data-[state=active]:text-white`}><Icon className="mr-3 h-4 w-4 shrink-0" aria-hidden="true"/><span>{label}<span className="mt-0.5 block text-[10px] font-normal opacity-75">{PANEL_ACCESS_LABELS[access]}</span></span></TabsTrigger>;})}</div>)}
   </TabsList>;
 }
 
