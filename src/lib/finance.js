@@ -43,3 +43,11 @@ export function validateFinanceImport(p){
  }
  return p;
 }
+
+export const FINANCE_MODALITIES=['OBR','FLL','FTC','FRC'];
+export function financeNuclei(value){
+ const text=String(value||'').trim().toUpperCase();
+ if(['TODAS','TODOS'].includes(text))return [...FINANCE_MODALITIES];
+ const tokens=text.split(/[^A-Z0-9]+/).filter(Boolean);
+ return [...FINANCE_MODALITIES.filter(v=>tokens.includes(v)),...new Set(tokens.filter(v=>!FINANCE_MODALITIES.includes(v)))];
+}
