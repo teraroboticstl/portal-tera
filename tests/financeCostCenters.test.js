@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import crypto from 'node:crypto';
+import {financeDatabase} from './helpers/financeDatabase.js';
+import {FINANCE_COST_CENTERS,financeCostCenter} from '../src/lib/financeCostCenters.js';
+test('cost centers migrate and remain editable with audit; modality costs allocate cents once without double-counting repayments',async()=>{
+ const {db,call,id,scalar}=await financeDatabase();
+ try{
+  for(const name of ['classification_and_dashboard','import_reclassification','total_reimbursements','year_closing','z_creditor_filter','zz_payable_status','zzz_reopen_reimbursements','zzzz_edit_amounts'])await db.exec(await fs.readFile(new URL('../supabase/migrations/20261212_finance_'+name+'.sql',import.meta.url),'utf8'));
+  for(const name of ['reverse_reimbursement','z_modalities'])await db.exec(await fs.readFile(new URL('../supabase/migrations/20261215_finance_'+name+'.sql',import.meta.url),'utf8'));
+  const create=async(kind,amount,center,description,nucleus='FLL',date='2026-06-01')=>(await call(2,'save',{request_id:crypto.randomUUID(),entry_date:date,amount_cents:amount,details:{kind,funding:['advance','loan_cash'].includes(kind)?'personal_loan':'team',counterparty:'Synthetic',description,cost_center:center,nucleus}})).id;
+  const entry=await create('expense',1001,'MARKETING','Assinatura Canva','TODAS');
+  const personal=await create('advance',101,'CONSUMÍVEIS','Synthetic purchase','FLL-FTC');
+  await db.exec(await fs.readFile(new URL('../supabase/migrations/20261215_finance_zz_cost_centers.sql',import.meta.url),'utf8'));
+  let e=(await call(2,'read',{id:entry})).entry;assert.equal(e.details.cost_center,'Software e serviços digitais');
+  for(const old of ['AÇÕES SOCIAIS','Campanhas','PEÇAS','PORTIFÓLIO','DIVERSOS','',...FINANCE_COST_CENTERS])assert.equal(await scalar('SELECT finance_cost_center($1)',[old]),financeCostCenter(old));
+  const before=(await call(2,'dashboard',{year:2026,as_of:'2026-12-15'}));
+  assert.equal(before.modality_costs.reduce((sum,v)=>sum+v.total_cents,0),1102);
+  assert.equal(before.modality_costs.find(v=>v.name==='OBR').cash_cents,251);
+  assert.equal(before.modality_costs.find(v=>v.name==='FLL').personal_cents,51);
+  const p=(await call(2,'read',{id:personal})).entry;
+  await call(2,'reimburse',{id:personal,revision:p.revision,request_id:crypto.randomUUID(),payment_date:'2026-07-01',amount_cents:40});
+  await create('loan_cash',9999,'Recursos gerais do time','Synthetic money loan');
+  await create('opening',8888,'Saldos de exercícios anteriores','Synthetic opening');
+  await create('in_kind',7777,'Peças e componentes','Synthetic in-kind gift');
+  await create('expense',6666,'Peças e componentes','Synthetic future','FLL','2027-01-01');
+  const unknown=await create('expense',2,'Other unknown center','Synthetic unknown','');
+  await create('expense',3,'Campanhas e arrecadação','Synthetic valid choice for assinatura Canva');
+  let dash=await call(2,'dashboard',{year:2026,as_of:'2026-12-15'});assert.equal(dash.modality_costs.reduce((sum,v)=>sum+v.total_cents,0),1107);
+  assert.equal(dash.modality_costs.find(v=>v.name==='Sem modalidade').total_cents,2);
+  assert.equal((await call(2,'read',{id:unknown})).entry.details.cost_center,'Outros / revisão');
+  const change={id:entry,revision:e.revision,cost_center:'Projetos e ações sociais',outgoing_cents:999999};
+  for(const n of [3,4,5,6,7,8,10])await assert.rejects(()=>call(n,'set_cost_center',change),/ACCESS_DENIED/);
+  await assert.rejects(()=>call(2,'set_cost_center',{...change,cost_center:'INVALID'}),/INVALID/);
+  await db.query("INSERT INTO finance_periods VALUES(2026,now(),$1,'{}','Synthetic closure',null)",[id(2)]);
+  await call(1,'set_cost_center',change);e=(await call(2,'read',{id:entry})).entry;
+  assert.equal(e.details.cost_center,change.cost_center);assert.equal(e.outgoing_cents,1001);assert.equal(e.revision,change.revision+1);
+  await assert.rejects(()=>call(2,'set_cost_center',change),/STALE/);
+  assert.equal(await scalar("SELECT count(*)::int FROM finance_audit WHERE entry_id=$1 AND action='set_cost_center'",[entry]),1);
+  assert.equal((await call(2,'list',{year:2026,cost_center:change.cost_center})).items.length,1);
+  dash=await call(2,'dashboard',{year:2026,as_of:'2026-12-15'});assert.equal(dash.modality_costs.reduce((sum,v)=>sum+v.total_cents,0),1107);
+ }finally{await db.close();}
+});
