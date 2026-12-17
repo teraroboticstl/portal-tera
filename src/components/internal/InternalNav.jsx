@@ -1,4 +1,5 @@
 import React from 'react';
+import { canReadSharedFinance } from '@/lib/finance';
 import { Link, useLocation } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { usePageVisibility } from '@/lib/usePageVisibility';
@@ -6,7 +7,7 @@ import {
   LayoutDashboard, FileText, Target, BookOpen, Lightbulb,
   Cpu, Trophy, Rocket, Settings, ChevronRight, Home, X,
   Users, FlaskConical, Calendar, Image as ImageIcon, Shield, AlertTriangle, Leaf, Wrench, Archive,
-  Heart, ListTodo, HelpCircle, Paperclip, BarChart3
+  Heart, ListTodo, HelpCircle, Paperclip, BarChart3, Wallet
 } from 'lucide-react';
 
 const menuItems = [
@@ -14,6 +15,7 @@ const menuItems = [
     category: 'Geral',
     items: [
       { name: 'Dashboard', icon: LayoutDashboard, path: 'AreaInterna' },
+      { name: 'Financeiro', icon: Wallet, path: 'FinanceiroConsulta', finance: true },
       { name: 'Minhas demandas', icon: ListTodo, path: 'InternalDemands', board: 'personal' },
       { name: 'Operação Tera e ULTRON', icon: ListTodo, path: 'InternalOperations' },
       { name: 'Logs Diários', icon: BookOpen, path: 'InternalLogs' },
@@ -76,11 +78,11 @@ const menuItems = [
 
 const archiveItem = { name: 'Arquivo de Temporadas', icon: Archive, path: 'InternalSeasonArchive' };
 
-export default function InternalNav({ currentPage, onClose, isAdmin }) {
+export default function InternalNav({ currentPage, onClose, isAdmin, user }) {
   const location = useLocation();
   const { canShowInMenu:canShow, canShowModality } = usePageVisibility();
   const sectionMode = {'OBR — Resgate e Artística':'OBR','FRC':'FRC','FTC - DECODE':'FTC','FLL':'FLL'};
-  const visibleSections = menuItems.filter(section => !sectionMode[section.category] || canShowModality(sectionMode[section.category])).map(section => ({ ...section, items: section.items.filter(item => canShow(item.visibilityPage||item.path)) }))
+  const visibleSections = menuItems.filter(section => !sectionMode[section.category] || canShowModality(sectionMode[section.category])).map(section => ({ ...section, items: section.items.filter(item => item.finance ? canReadSharedFinance(user) : canShow(item.visibilityPage||item.path)) }))
     .filter(section => section.items.length > 0);
 
   return (

@@ -23,7 +23,7 @@ export default function InternalPageLayout({
     <div className={`min-h-screen bg-[#0B0B0D]${currentPage?.startsWith('InternalFLL') ? ' dark text-[#F5F7FA]' : ''}`}>
       {/* Desktop Sidebar */}
       <div className="hidden lg:block fixed left-0 top-0 bottom-0 z-50">
-        <InternalNav currentPage={currentPage} isAdmin={user?.role === 'admin' || user?.member_role === 'admin'} />
+        <InternalNav user={user} currentPage={currentPage} isAdmin={user?.role === 'admin' || user?.member_role === 'admin'} />
       </div>
 
       {/* Mobile Sidebar Overlay */}
@@ -35,6 +35,7 @@ export default function InternalPageLayout({
           />
           <div className="fixed left-0 top-0 bottom-0">
             <InternalNav 
+              user={user}
               currentPage={currentPage} 
               onClose={() => setSidebarOpen(false)}
               isAdmin={user?.role === 'admin' || user?.member_role === 'admin'}

@@ -1,4 +1,5 @@
 import { matchesProgram } from '@/lib/modalities';
+import { canReadSharedFinance } from '@/lib/finance';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -8,7 +9,7 @@ import { motion } from 'framer-motion';
 import {
   BookOpen, Calendar, FlaskConical, Target, Cpu,
   ArrowRight, AlertCircle,
-  FileText, Trophy, CheckCircle2, BarChart2, Lightbulb
+  FileText, Trophy, CheckCircle2, BarChart2, Lightbulb, Wallet
 } from 'lucide-react';
 import ProtectedRoute from '@/components/internal/ProtectedRoute';
 import InternalPageLayout from '@/components/internal/InternalPageLayout';
@@ -156,6 +157,11 @@ function AreaInternaContent({ user }) {
 
   return (
     <InternalPageLayout user={user} currentPage="AreaInterna" title="Dashboard">
+      {canReadSharedFinance(user) && (
+        <div className="mb-6">
+          <NavCard icon={Wallet} title="Financeiro" subtitle="Consultar gráficos e lançamentos · Somente leitura" path="FinanceiroConsulta" color="#22c55e" />
+        </div>
+      )}
       <div className="mb-8">
         <div className="bg-[#111217] border border-red-500/30 rounded-2xl p-4 sm:p-6">
           <div className="flex items-center justify-center gap-2 mb-3">
