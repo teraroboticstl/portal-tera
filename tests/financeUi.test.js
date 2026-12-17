@@ -54,3 +54,10 @@ test('only validated active debts expose total reimbursement and selection contr
  assert.equal((html.match(/aria-label="Selecionar reembolso/g)||[]).length,1);
  assert.match(html,/Reembolsar selecionados/);assert.match(html,/Selecionar todos os reembolsáveis desta página/);
 });
+
+test('named administrator without technician level retains report and sharing but no financial editing controls',()=>{
+ const user={id:'root',email:'teraroboticstl@gmail.com',status:'approved',access_level:'leader',role:'admin'};
+ const {default:Panel}=load({data:{actor:'root',summary:{count:0},items:[],years:[2026],imports:[]}});
+ const html=renderToStaticMarkup(React.createElement(Panel,{user}));
+ assert.match(html,/Gerar relatório PDF/);assert.match(html,/Compartilhar visualização/);assert.doesNotMatch(html,/Novo lançamento|Reembolsar selecionados|Salvar lançamento/);
+});

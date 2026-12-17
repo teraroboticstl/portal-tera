@@ -8,10 +8,12 @@ import FinanceOverview from '@/components/admin/FinanceOverview';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 const call=createFinanceClient(supabase,'portal_finance_view');
 const input='min-h-11 rounded-lg border border-white/20 bg-[#161b25] p-3 text-white disabled:opacity-40';
-export default function FinanceiroConsulta(){
+export default function FinanceiroConsulta({year:controlledYear,onYearChange}={}){
  const {user,isLoadingAuth,navigateToLogin}=useAuth();
  const initial=Number(new URLSearchParams(window.location.search).get('year'));
- const [year,setYear]=useState(String(Number.isInteger(initial)&&initial>=2000&&initial<=2199?initial:new Date().getFullYear()));
+ const [localYear,setLocalYear]=useState(String(Number.isInteger(initial)&&initial>=2000&&initial<=2199?initial:new Date().getFullYear()));
+ const year=controlledYear??localYear;
+ const setYear=value=>{setLocalYear(value);onYearChange?.(value);};
  const [offset,setOffset]=useState(0),[selected,setSelected]=useState(null);
  const allowed=canReadSharedFinance(user);
  const query=useQuery({queryKey:['finance-shared',user?.id,year,offset],queryFn:()=>call(user.id,'list',{year,offset}),enabled:allowed,retry:false,staleTime:0,gcTime:0,refetchOnWindowFocus:true});
