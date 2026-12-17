@@ -1,4 +1,4 @@
-export const FUNDING=[['campaign','Campanha beneficente'],['donation','Doação'],['sponsorship','Patrocínio'],['institution','Aporte da instituição'],['team','Caixa do time'],['personal_loan','Recurso particular / empréstimo'],['other','Outra origem'],['historical','Histórico da planilha']];
+export const FUNDING=[['campaign','Campanhas de arrecadação'],['donation','Doação'],['sponsorship','Patrocínio'],['institution','Aporte da instituição'],['team','Caixa do time'],['personal_loan','Recurso particular / empréstimo'],['other','Outra origem'],['historical','Histórico da planilha']];
 export const KINDS=[['income','Entrada de dinheiro'],['expense','Compra / despesa paga pelo time'],['advance','Compra com recurso particular a reembolsar'],['loan_cash','Empréstimo recebido em dinheiro'],['in_kind','Doação / patrocínio em material ou serviço'],['opening','Saldo inicial']];
 export function canShowFinance(user){return user?.status==='approved' && user?.access_level!=='management_readonly' && (user.access_level==='technician'||user.email?.trim().toLowerCase()==='teraroboticstl@gmail.com');}
 export const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(cents||0)/100);
@@ -51,3 +51,5 @@ export function financeNuclei(value){
  const tokens=text.split(/[^A-Z0-9]+/).filter(Boolean);
  return [...FINANCE_MODALITIES.filter(v=>tokens.includes(v)),...new Set(tokens.filter(v=>!FINANCE_MODALITIES.includes(v)))];
 }
+
+export const INCOME_SOURCES=[['sponsorship','Patrocínios'],['campaign','Campanhas de arrecadação'],['sesi','Aportes financeiros do SESI'],['donation','Doações'],['institution','Outros aportes institucionais'],['opening','Saldo transportado de exercícios anteriores'],['loan','Empréstimos recebidos em dinheiro'],['receivable','Recebimentos de restos a receber'],['other','Outras entradas identificadas'],['unclassified','Entradas a classificar']];
