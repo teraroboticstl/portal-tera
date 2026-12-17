@@ -50,10 +50,10 @@ A RPC privada agrega todos os registros, independentemente da paginação. A pos
 
 Registros importados cuja situação diz a pagar/reembolsar mas só têm saída, sem empréstimo, são sinalizados para conferência. Não se presume que sejam dívidas atuais: podem representar situação desatualizada na origem. A nova interface fixa cores de fundo e texto dos botões no próprio Financeiro, sem alterar os componentes globais ou os outros painéis. Nenhum papel novo, compartilhamento ou alteração em OAuth/Drive é introduzido.
 
-## Prepared member consultation (awaiting access activation)
+## Member consultation approved for activation
 
-The report and global scrollbar styling are deployed independently. The member view is prepared in `20261216_finance_member_view.sql` and must not be activated until the browser's action-time confirmation for expanding financial access is obtained.
+The report and global scrollbar styling are deployed independently. The user confirmed activation of `20261216_finance_member_view.sql`, requiring approved membership, login and read-only access.
 
-Approved, email-verified `member`, `leader` and `technician` accounts can read the projected dashboard and yearly list. Current financial administrators retain their existing editor. Students, trainees, management-readonly and pending accounts are excluded. Anonymous links contain only the selected year and require login; they do not grant access. Receipts, Drive identifiers, original imports, administrative audit, notes and document references are not exposed. Only year and pagination parameters are accepted; private-field searches are rejected.
+Approved, email-verified `member`, `leader` and `technician` accounts can read the projected dashboard and yearly list. Only approved technicians can edit financial records, including through direct RPC calls. The named administrator retains financial consultation but needs the technician level to edit; no account is automatically promoted. Students, trainees, management-readonly and pending accounts are excluded. Anonymous links contain only the selected year and require login; they do not grant access. Receipts, Drive identifiers, original imports, administrative audit, notes and document references are not exposed. Only year and pagination parameters are accepted; private-field searches are rejected.
 
 The read implementations are frozen private copies of the tested financial function chain, guarded against every write action and revoked from client roles. When financial calculations change, explicitly refresh and test these private read copies in a follow-up migration. Do not grant execution on the implementation helpers or broaden `portal_finance_allowed()`.

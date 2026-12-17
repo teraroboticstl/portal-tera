@@ -3,13 +3,14 @@ import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {supabase} from '@/api/supabaseClient';
 import {createFinanceClient} from '@/api/financeClient';
 import {uploadToGoogleDrive} from '@/api/googleDriveClient';
-import {canShowFinance,FUNDING,KINDS,money,parseMoney,validateFinanceImport,purchaseDetails,financialStatus,isPayableStatus,FINANCE_MODALITIES,financeNuclei} from '@/lib/finance';
+import {canShowFinance,canEditFinance,FUNDING,KINDS,money,parseMoney,validateFinanceImport,purchaseDetails,financialStatus,isPayableStatus,FINANCE_MODALITIES,financeNuclei} from '@/lib/finance';
 import {Button as BaseButton} from '@/components/ui/button';
 import FinanceTotalReimbursement from '@/components/admin/FinanceTotalReimbursement';
 import FinanceReimbursementReversal from '@/components/admin/FinanceReimbursementReversal';
 import FinanceYearClosing from '@/components/admin/FinanceYearClosing';
 import FinanceOverview from '@/components/admin/FinanceOverview';
 import {FINANCE_COST_CENTER_GROUPS,financeCostCenter} from '@/lib/financeCostCenters';
+import FinanceiroConsulta from '@/pages/FinanceiroConsulta';
 import {loadFinanceReport,renderFinanceReport} from '@/lib/financeReport';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 
@@ -156,6 +157,7 @@ export default function FinanceManagement({user}){
  async function archive(sourceHash){await run(async()=>{const result=await call(user.id,'archive',{source_hash:sourceHash});downloadJson(result.import.archive,'historico-financeiro-original.json');});}
  async function original(e,sourceHash){const file=e.target.files?.[0];e.target.value='';if(!file)return;await run(async()=>{const uploaded=await uploadToGoogleDrive({file,context:'finance'});await call(user.id,'attach',{source_hash:sourceHash,file_id:uploaded.fileId,filename:file.name,mime_type:file.type,size_bytes:file.size,purpose:'workbook'});setNotice('Planilha original arquivada com acesso restrito.');});}
  if(!allowed)return <p role="alert">Financeiro restrito aos Técnicos e à conta administradora autorizada.</p>;
+ if(!canEditFinance(user))return <FinanceiroConsulta/>;
  const summary=packet?.summary;
  return <section className="space-y-6 text-white"><header className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-2xl font-bold">Financeiro</h2><p className="mt-2 text-sm text-gray-400">Caixa, compras, arrecadações, aportes e compensações aos credores. Consulta e edição restritas aos Técnicos e à conta administradora.</p></div><Button className="min-h-11 bg-red-600" onClick={()=>setNewRecord(true)}>Novo lançamento</Button></header>
   <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#111217] p-4"><Button disabled={busy||!Object.keys(checked).length||Object.keys(checked).length>200} onClick={()=>setTotalRecords(Object.values(checked))}>Reembolsar selecionados ({Object.keys(checked).length}) · {money(Object.values(checked).reduce((sum,r)=>sum+r.advance_cents-(r.reimbursed_cents||0),0))}</Button><Button variant="outline" disabled={!Object.keys(checked).length} onClick={()=>setChecked({})}>Limpar seleção</Button><p className="text-sm text-slate-400">Selecione até 200 lançamentos abaixo. O total e a data serão confirmados antes de registrar os reembolsos.</p></div>

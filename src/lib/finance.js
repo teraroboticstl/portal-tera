@@ -55,3 +55,5 @@ export function financeNuclei(value){
 export const INCOME_SOURCES=[['sponsorship','Patrocínios'],['campaign','Campanhas de arrecadação'],['sesi','Aportes financeiros do SESI'],['donation','Doações'],['institution','Outros aportes institucionais'],['opening','Saldo transportado de exercícios anteriores'],['loan','Empréstimos recebidos em dinheiro'],['receivable','Recebimentos de restos a receber'],['other','Outras entradas identificadas'],['unclassified','Entradas a classificar']];
 
 export function canReadSharedFinance(user){return canShowFinance(user)||(user?.status==='approved'&&['member','leader','technician'].includes(user.access_level));}
+
+export function canEditFinance(user){return user?.status==='approved'&&user.access_level==='technician';}

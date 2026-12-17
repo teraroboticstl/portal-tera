@@ -4,7 +4,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $$
  SELECT coalesce(public.portal_finance_allowed(),false) OR EXISTS(
   SELECT 1 FROM public.profiles p JOIN auth.users u ON u.id=p.id
   WHERE p.id=auth.uid() AND p.status='approved' AND u.email_confirmed_at IS NOT NULL
-   AND p.access_level IN ('member','leader','technician'));
+   AND public.portal_access_level() IN ('member','leader','technician'));
 $$;
 REVOKE ALL ON FUNCTION public.finance_member_view_allowed() FROM PUBLIC,anon,authenticated;
 
@@ -63,4 +63,19 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.portal_finance_view(text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.portal_finance_view(text,jsonb) TO authenticated;
+-- User-approved rule: leadership or the named administrator alone never grants writes.
+ALTER FUNCTION public.portal_finance(text,jsonb) RENAME TO portal_finance_before_technician_edit;
+REVOKE ALL ON FUNCTION public.portal_finance_before_technician_edit(text,jsonb) FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION public.portal_finance(p_action text,p_data jsonb DEFAULT '{}') RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
+BEGIN
+ IF NOT coalesce(public.portal_finance_allowed(),false) THEN RAISE EXCEPTION 'FINANCE_ACCESS_DENIED' USING ERRCODE='42501';END IF;
+ IF p_action NOT IN ('status','list','dashboard','read','years','archive','close_preview')
+  AND public.portal_access_level() IS DISTINCT FROM 'technician' THEN
+  RAISE EXCEPTION 'FINANCE_TECHNICIAN_REQUIRED' USING ERRCODE='42501';
+ END IF;
+ RETURN public.portal_finance_before_technician_edit(p_action,p_data);
+END $$;
+REVOKE ALL ON FUNCTION public.portal_finance(text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.portal_finance(text,jsonb) TO authenticated;
 COMMIT;

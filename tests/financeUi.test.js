@@ -13,7 +13,7 @@ function load(query){
  const Box=({children,...props})=>React.createElement('div',props,children);
  const mocks={react:React,'@tanstack/react-query':{useQuery:options=>{requests.push(options);return query;},useQueryClient:()=>({})},
   '@/api/supabaseClient':{supabase:{}},'@/api/financeClient':{createFinanceClient:()=>()=>{throw Error('UNEXPECTED_REQUEST');}},
-  '@/api/googleDriveClient':{uploadToGoogleDrive:()=>{throw Error('UNEXPECTED_UPLOAD');}},'@/lib/finance':finance,'@/lib/financeReport':{},'@/lib/financeCostCenters':costCenters,
+  '@/api/googleDriveClient':{uploadToGoogleDrive:()=>{throw Error('UNEXPECTED_UPLOAD');}},'@/lib/finance':finance,'@/lib/financeReport':{},'@/pages/FinanceiroConsulta':{__esModule:true,default:()=>null},'@/lib/financeCostCenters':costCenters,
   '@/components/ui/button':{Button:({children,...props})=>React.createElement('button',props,children)},
   '@/components/admin/FinanceTotalReimbursement':{__esModule:true,default:()=>null},
   '@/components/admin/FinanceReimbursementReversal':{__esModule:true,default:()=>null},

@@ -5,6 +5,7 @@ export function createFinanceClient(client,rpcName='portal_finance'){
   const response=await client.rpc(rpcName,{p_action:action,p_data:data});
   const after=await client.auth.getUser();
   if(response.error||after.error||after.data?.user?.id!==actor||response.data?.actor!==actor||response.data?.action!==action||response.data?.allowed!==true){
+   if(response.error?.message?.includes('FINANCE_TECHNICIAN_REQUIRED'))throw Error('Somente Técnicos aprovados podem editar registros financeiros.');
    if(response.error?.code==='42501')throw Error('Financeiro restrito aos Técnicos e à conta administradora autorizada.');
    if(response.error?.message?.includes('FINANCE_YEAR_CLOSED'))throw Error('Este exercício está fechado. A compensação deve ser registrada em um exercício aberto; os lançamentos históricos ficam preservados.');
    if(response.error?.message?.includes('FINANCE_ALREADY_CLOSED'))throw Error('Este exercício já foi encerrado. Atualize a consulta.');

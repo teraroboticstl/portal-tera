@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import {financeDatabase} from './helpers/financeDatabase.js';
-import {canReadSharedFinance} from '../src/lib/finance.js';
+import {canReadSharedFinance,canEditFinance} from '../src/lib/finance.js';
 test('shared finance requires approved verified membership, exposes only safe read projections, and never grants writes or archives',async()=>{
  const {db,call,id,scalar}=await financeDatabase();
  try{
@@ -22,6 +22,10 @@ test('shared finance requires approved verified membership, exposes only safe re
   await assert.rejects(()=>view(4,'list',{year:2026,search:'PRIVATE_NOTES'}),/READ_ONLY/);
   for(const actor of [5,6,7,10])await assert.rejects(()=>view(actor,'list'),/ACCESS_DENIED/);
   for(const actor of [3,4,8])await assert.rejects(()=>call(actor,'list'),/ACCESS_DENIED/,'existing administrative API remains restricted');
+  assert.equal(canEditFinance({status:'approved',access_level:'leader',email:'teraroboticstl@gmail.com'}),false);
+  assert.equal((await call(1,'read',{id:entry})).entry.id,entry);
+  for(const action of ['save','void','reimburse','reverse_reimbursement','set_cost_center','set_income_origin','confirm_classification_review','close_year','attach','import'])await assert.rejects(()=>call(1,action,{id:entry}),/TECHNICIAN_REQUIRED/);
+  const e=(await call(2,'read',{id:entry})).entry;await call(2,'set_modalities',{id:entry,revision:e.revision,nucleus:'OBR'});assert.equal((await call(2,'read',{id:entry})).entry.details.nucleus,'OBR');
   const privateFunctions=(await db.query("SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'finance_view_impl_%'")).rows;
   for(const {proname} of privateFunctions)assert.equal(await scalar("SELECT has_function_privilege('authenticated',$1,'EXECUTE')",['public.'+proname+'(text,jsonb)']),false);
   await assert.rejects(()=>db.exec('SET ROLE authenticated; SELECT * FROM finance_entries'),/permission denied/);await db.exec('RESET ROLE');

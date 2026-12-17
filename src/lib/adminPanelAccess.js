@@ -1,4 +1,4 @@
-import {canShowFinance} from './finance.js';
+import {canShowFinance,canEditFinance} from './finance.js';
 import {canShowTeamRegistry} from './teamRegistry.js';
 import {isManagementReadOnly} from './accessLevels.js';
 
@@ -34,8 +34,8 @@ export function adminPanelAccess(user,key){
   return key==='management_readonly'||(key==='member_registry'&&canShowTeamRegistry(user))?'read':'denied';
  }
  // Previously this account type received the standalone Finance panel only.
- if(!isExistingAdmin(user))return key==='finance'&&canShowFinance(user)?'edit':'denied';
- if(key==='finance')return canShowFinance(user)?'edit':'denied';
+ if(!isExistingAdmin(user))return key==='finance'&&canShowFinance(user)?(canEditFinance(user)?'edit':'read'):'denied';
+ if(key==='finance')return canShowFinance(user)?(canEditFinance(user)?'edit':'read'):'denied';
  if(key==='member_registry')return canShowTeamRegistry(user)?'edit':'denied';
  return ['pdis','management_readonly'].includes(key)?'read':'edit';
 }
