@@ -43,6 +43,7 @@ import InternalFLLAttachments from './pages/InternalFLLAttachments';
 import KnowledgeBase from './pages/KnowledgeBase.jsx';
 import InternalGuard from './components/internal/ProtectedRoute';
 import PageVisibilityGate from './components/internal/PageVisibilityGate';
+const FinanceiroConsulta=lazy(()=>import('./pages/FinanceiroConsulta'));
 const AVA=lazy(()=>import('./pages/AVA'));
 const AVAAdmin=lazy(()=>import('./pages/AVAAdmin'));
 const InternalOperations=lazy(()=>import('./pages/InternalOperations'));
@@ -81,6 +82,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
+      <Route path="/FinanceiroConsulta" element={<Suspense fallback={<p className="p-8 text-white">Carregando consulta…</p>}><FinanceiroConsulta/></Suspense>}/>
       <Route path="/" element={
         <LayoutWrapper currentPageName={mainPageKey}>
           <MainPage />

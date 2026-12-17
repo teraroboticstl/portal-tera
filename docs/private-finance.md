@@ -49,3 +49,11 @@ O tipo da compra e a origem do recurso agora são sincronizados no formulário e
 A RPC privada agrega todos os registros, independentemente da paginação. A posição atual considera o caixa do exercício vigente e todas as dívidas explicitamente em controle, sem somar caixas de exercícios com saldos transportados. Os gráficos mensais distinguem entradas, saídas, compensações e empréstimos registrados. Aportes históricos identificados como peças/serviços são excluídos da movimentação em dinheiro; os valores originais continuam preservados. Lançamentos sem data compõem o exercício e são informados à parte, sem inventar um mês para eles.
 
 Registros importados cuja situação diz a pagar/reembolsar mas só têm saída, sem empréstimo, são sinalizados para conferência. Não se presume que sejam dívidas atuais: podem representar situação desatualizada na origem. A nova interface fixa cores de fundo e texto dos botões no próprio Financeiro, sem alterar os componentes globais ou os outros painéis. Nenhum papel novo, compartilhamento ou alteração em OAuth/Drive é introduzido.
+
+## Prepared member consultation (awaiting access activation)
+
+The report and global scrollbar styling are deployed independently. The member view is prepared in `20261216_finance_member_view.sql` and must not be activated until the browser's action-time confirmation for expanding financial access is obtained.
+
+Approved, email-verified `member`, `leader` and `technician` accounts can read the projected dashboard and yearly list. Current financial administrators retain their existing editor. Students, trainees, management-readonly and pending accounts are excluded. Anonymous links contain only the selected year and require login; they do not grant access. Receipts, Drive identifiers, original imports, administrative audit, notes and document references are not exposed. Only year and pagination parameters are accepted; private-field searches are rejected.
+
+The read implementations are frozen private copies of the tested financial function chain, guarded against every write action and revoked from client roles. When financial calculations change, explicitly refresh and test these private read copies in a follow-up migration. Do not grant execution on the implementation helpers or broaden `portal_finance_allowed()`.

@@ -3,16 +3,18 @@ import {useQuery} from '@tanstack/react-query';
 import {ResponsiveContainer,BarChart,Bar,CartesianGrid,XAxis,YAxis,Tooltip,Legend,ComposedChart,Line,ReferenceLine} from 'recharts';
 import {supabase} from '@/api/supabaseClient';
 import {createFinanceClient} from '@/api/financeClient';
-import {canShowFinance,money,INCOME_SOURCES} from '@/lib/finance';
+import {canShowFinance,canReadSharedFinance,money,INCOME_SOURCES} from '@/lib/finance';
 
 const call=createFinanceClient(supabase);
 const MONTHS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const tooltip={backgroundColor:'#111827',border:'1px solid #475569',borderRadius:10,color:'#f8fafc'};
 const axis={fill:'#cbd5e1',fontSize:12};
-export default function FinanceOverview({user,year,onReview}){
- const query=useQuery({queryKey:['finance-dashboard',user.id,year],queryFn:()=>call(user.id,'dashboard',{year}),enabled:canShowFinance(user),retry:false,staleTime:0,gcTime:0,refetchOnWindowFocus:true,refetchInterval:60000});
+export default function FinanceOverview({user,year,onReview,readOnly=false}){
+ const allowed=readOnly?canReadSharedFinance(user):canShowFinance(user);
+ const reader=readOnly?createFinanceClient(supabase,'portal_finance_view'):call;
+ const query=useQuery({queryKey:[readOnly?'finance-shared-dashboard':'finance-dashboard',user.id,year],queryFn:()=>reader(user.id,'dashboard',{year}),enabled:allowed,retry:false,staleTime:0,gcTime:0,refetchOnWindowFocus:true,refetchInterval:60000});
  const data=!query.isError&&query.data?.actor===user.id?query.data:null;
- if(!canShowFinance(user))return null;
+ if(!allowed)return null;
  if(query.isError)return <p role="alert" className="rounded-xl border border-amber-500/30 p-4 text-amber-200">Não foi possível confirmar os gráficos financeiros. <button onClick={()=>query.refetch()} className="min-h-11 underline">Tentar novamente</button></p>;
  if(!data)return <p role="status" className="py-6 text-gray-400">Atualizando posição financeira…</p>;
  const current=data.current;

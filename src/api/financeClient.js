@@ -1,8 +1,8 @@
-export function createFinanceClient(client){
+export function createFinanceClient(client,rpcName='portal_finance'){
  return async(actor,action,data={})=>{
   const before=await client.auth.getUser();
   if(!actor||before.error||before.data?.user?.id!==actor)throw Error('Sua sessão mudou. Entre novamente.');
-  const response=await client.rpc('portal_finance',{p_action:action,p_data:data});
+  const response=await client.rpc(rpcName,{p_action:action,p_data:data});
   const after=await client.auth.getUser();
   if(response.error||after.error||after.data?.user?.id!==actor||response.data?.actor!==actor||response.data?.action!==action||response.data?.allowed!==true){
    if(response.error?.code==='42501')throw Error('Financeiro restrito aos Técnicos e à conta administradora autorizada.');
