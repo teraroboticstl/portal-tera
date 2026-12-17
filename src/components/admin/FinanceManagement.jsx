@@ -10,6 +10,7 @@ import FinanceReimbursementReversal from '@/components/admin/FinanceReimbursemen
 import FinanceYearClosing from '@/components/admin/FinanceYearClosing';
 import FinanceOverview from '@/components/admin/FinanceOverview';
 import {FINANCE_COST_CENTER_GROUPS,financeCostCenter} from '@/lib/financeCostCenters';
+import {loadFinanceReport,renderFinanceReport} from '@/lib/financeReport';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 
 const call=createFinanceClient(supabase);
@@ -156,7 +157,8 @@ export default function FinanceManagement({user}){
  const summary=packet?.summary;
  return <section className="space-y-6 text-white"><header className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-2xl font-bold">Financeiro</h2><p className="mt-2 text-sm text-gray-400">Caixa, compras, arrecadações, aportes e compensações aos credores. Consulta e edição restritas aos Técnicos e à conta administradora.</p></div><Button className="min-h-11 bg-red-600" onClick={()=>setNewRecord(true)}>Novo lançamento</Button></header>
   <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#111217] p-4"><Button disabled={busy||!Object.keys(checked).length||Object.keys(checked).length>200} onClick={()=>setTotalRecords(Object.values(checked))}>Reembolsar selecionados ({Object.keys(checked).length}) · {money(Object.values(checked).reduce((sum,r)=>sum+r.advance_cents-(r.reimbursed_cents||0),0))}</Button><Button variant="outline" disabled={!Object.keys(checked).length} onClick={()=>setChecked({})}>Limpar seleção</Button><p className="text-sm text-slate-400">Selecione até 200 lançamentos abaixo. O total e a data serão confirmados antes de registrar os reembolsos.</p></div>
-  <label className="block max-w-xs text-sm text-slate-300">Ano do exercício<select className={input} value={filters.year} onChange={e=>update('year',e.target.value)}>{[...new Set([Number(filters.year),new Date().getFullYear(),...(packet?.years||[])])].sort((a,b)=>b-a).map(y=><option key={y}>{y}</option>)}</select></label>
+  <div className="flex flex-wrap items-end gap-3"><label className="block w-full max-w-xs text-sm text-slate-300">Ano do exercício<select className={input} value={filters.year} onChange={e=>update('year',e.target.value)}>{[...new Set([Number(filters.year),new Date().getFullYear(),...(packet?.years||[])])].sort((a,b)=>b-a).map(y=><option key={y}>{y}</option>)}</select></label>
+  <Button variant="outline" disabled={busy||!packet} onClick={()=>run(async()=>{setNotice('Preparando relatório completo do exercício '+filters.year+'…');const report=await loadFinanceReport(call,user,filters.year);const {jsPDF}=await import('jspdf');const doc=renderFinanceReport(jsPDF,report);await call(user.id,'status');doc.save('Financeiro-Tera-'+report.year+'.pdf');setNotice('Relatório PDF gerado com '+report.records.length+' lançamentos do exercício '+report.year+'.');})}>{busy?'Preparando…':'Gerar relatório PDF'}</Button></div>
   <FinanceYearClosing key={user.id+filters.year} user={user} year={filters.year}/>
   <FinanceOverview user={user} year={filters.year} onReview={setSelected}/>
   <h3 className="text-lg font-semibold">Consultar lançamentos e exercícios anteriores</h3>

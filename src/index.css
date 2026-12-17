@@ -86,3 +86,12 @@
     @apply bg-background text-foreground;
   }
 }
+/* Consistent, unobtrusive scrollbars; native behavior remains available. */
+:root { --portal-scroll-thumb: #737373; --portal-scroll-thumb-hover: #a3a3a3; }
+* { scrollbar-width: thin; scrollbar-color: var(--portal-scroll-thumb) transparent; }
+*::-webkit-scrollbar { width: 7px; height: 7px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--portal-scroll-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background-color: var(--portal-scroll-thumb-hover); }
+*::-webkit-scrollbar-corner { background: transparent; }
+@media (forced-colors: active) { * { scrollbar-color: auto; } }
