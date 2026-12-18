@@ -26,7 +26,7 @@ function load(query){
 
 test('Finance screen never fetches for unauthorized levels or renders stale data belonging to another actor',()=>{
  const record={id:'fake',details:{description:'PRIVATE_OTHER_ACTOR'},included:false};
- for(const level of ['student','trainee','member','leader','management_readonly']){
+ for(const level of ['public','student','trainee']){
   const {default:Panel,requests}=load({data:{actor:'other',items:[record]}});
   const html=renderToStaticMarkup(React.createElement(Panel,{user:{id:'denied',status:'approved',access_level:level}}));
   assert.match(html,/Financeiro restrito/);assert.doesNotMatch(html,/PRIVATE_OTHER_ACTOR|Novo lançamento|Importar histórico/);

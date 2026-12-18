@@ -25,6 +25,7 @@ export function ManagementReadOnlyView({user,query,source,setSource,previous,nex
    </article>)}
   </>}
   <nav aria-label="Páginas da consulta" className="flex flex-wrap gap-3"><Button variant="outline" disabled={!canPrevious||query.isFetching} onClick={previous} className="min-h-11">Anterior</Button><Button variant="outline" disabled={!packet?.has_more||query.isFetching} onClick={()=>next(packet.next_cursor)} className="min-h-11">Próxima</Button></nav>
+  <a href="/FinanceiroConsulta" className="block border-t border-white/15 pt-4 text-sm text-gray-300 underline">Financeiro · Somente leitura</a>
  </section>;
 }
 export function ManagementRecords({user}){

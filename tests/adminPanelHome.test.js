@@ -19,7 +19,7 @@ test('panel access mirrors existing scopes, and query-free entry always goes hom
  assert.equal(access.adminPanelAccess(technician,'finance'),'edit');assert.equal(access.adminPanelAccess(technician,'member_registry'),'edit');
  const techOnly={...technician,role:'user'};assert.equal(access.adminPanelAccess(techOnly,'finance'),'edit');assert.equal(access.adminPanelAccess(techOnly,'users'),'denied');assert.equal(access.adminPanelAccess(techOnly,'member_registry'),'denied');
  const manager={status:'approved',role:'admin',access_level:'management_readonly'};
- assert.equal(access.adminPanelAccess(manager,'management_readonly'),'read');assert.equal(access.adminPanelAccess(manager,'member_registry'),'read');for(const key of ['finance','users','google_drive'])assert.equal(access.adminPanelAccess(manager,key),'denied');
+ assert.equal(access.adminPanelAccess(manager,'finance'),'read');assert.equal(access.adminPanelAccess(manager,'management_readonly'),'read');assert.equal(access.adminPanelAccess(manager,'member_registry'),'read');for(const key of ['users','google_drive'])assert.equal(access.adminPanelAccess(manager,key),'denied');
  assert.equal(access.adminPanelAccess({...manager,status:'pending'},'member_registry'),'denied');
  assert.equal(access.requestedAdminPanel(''),'home');assert.equal(access.requestedAdminPanel('?tab=unknown'),'home');assert.equal(access.requestedAdminPanel('?tab=finance'),'finance');assert.equal(access.requestedAdminPanel('?tab=fll_audios'),'fll_simulators');
 });

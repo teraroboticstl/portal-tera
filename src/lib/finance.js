@@ -1,6 +1,6 @@
 export const FUNDING=[['campaign','Campanhas de arrecadação'],['donation','Doação'],['sponsorship','Patrocínio'],['institution','Aporte da instituição'],['team','Caixa do time'],['personal_loan','Recurso particular / empréstimo'],['other','Outra origem'],['historical','Histórico da planilha']];
 export const KINDS=[['income','Entrada de dinheiro'],['expense','Compra / despesa paga pelo time'],['advance','Compra com recurso particular a reembolsar'],['loan_cash','Empréstimo recebido em dinheiro'],['in_kind','Doação / patrocínio em material ou serviço'],['opening','Saldo inicial']];
-export function canShowFinance(user){return user?.status==='approved' && user?.access_level!=='management_readonly' && (user.access_level==='technician'||user.email?.trim().toLowerCase()==='teraroboticstl@gmail.com');}
+export function canShowFinance(user){return user?.status==='approved' && user?.access_level!=='management_readonly' && (user.access_level==='technician'||(['member','leader'].includes(user.access_level)&&user.email?.trim().toLowerCase()==='teraroboticstl@gmail.com'));}
 export const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(cents||0)/100);
 export const isPayableStatus=value=>['A REEMBOLSAR','REEMBOLSAR','A COMPENSAR','COMPENSAR'].includes(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toUpperCase());
 export function purchaseDetails(details,key,value){
@@ -54,6 +54,6 @@ export function financeNuclei(value){
 
 export const INCOME_SOURCES=[['sponsorship','Patrocínios'],['campaign','Campanhas de arrecadação'],['sesi','Aportes financeiros do SESI'],['donation','Doações'],['institution','Outros aportes institucionais'],['opening','Saldo transportado de exercícios anteriores'],['loan','Empréstimos recebidos em dinheiro'],['receivable','Recebimentos de restos a receber'],['other','Outras entradas identificadas'],['unclassified','Entradas a classificar']];
 
-export function canReadSharedFinance(user){return canShowFinance(user)||(user?.status==='approved'&&['member','leader','technician'].includes(user.access_level));}
+export function canReadSharedFinance(user){return user?.status==='approved'&&['member','leader','management_readonly','technician'].includes(user.access_level);}
 
 export function canEditFinance(user){return user?.status==='approved'&&user.access_level==='technician';}

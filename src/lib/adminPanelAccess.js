@@ -31,7 +31,7 @@ export function adminPanelAccess(user,key){
  if(!ADMIN_PANELS.some(([id])=>id===key)||!canEnterAdminPanel(user))return 'denied';
  if(isManagementReadOnly(user)){
   if(user.status!=='approved')return 'denied';
-  return key==='management_readonly'||(key==='member_registry'&&canShowTeamRegistry(user))?'read':'denied';
+  return ['management_readonly','finance'].includes(key)||(key==='member_registry'&&canShowTeamRegistry(user))?'read':'denied';
  }
  // Previously this account type received the standalone Finance panel only.
  if(!isExistingAdmin(user))return key==='finance'&&canShowFinance(user)?(canEditFinance(user)?'edit':'read'):'denied';
