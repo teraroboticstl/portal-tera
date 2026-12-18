@@ -1,5 +1,5 @@
 import React from 'react';
-import { canReadSharedFinance } from '@/lib/finance';
+import { canEditFinance, canReadSharedFinance } from '@/lib/finance';
 import { Link, useLocation } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { usePageVisibility } from '@/lib/usePageVisibility';
@@ -82,7 +82,8 @@ export default function InternalNav({ currentPage, onClose, isAdmin, user }) {
   const location = useLocation();
   const { canShowInMenu:canShow, canShowModality } = usePageVisibility();
   const sectionMode = {'OBR — Resgate e Artística':'OBR','FRC':'FRC','FTC - DECODE':'FTC','FLL':'FLL'};
-  const visibleSections = menuItems.filter(section => !sectionMode[section.category] || canShowModality(sectionMode[section.category])).map(section => ({ ...section, items: section.items.filter(item => item.finance ? canReadSharedFinance(user) : canShow(item.visibilityPage||item.path)) }))
+  const financeReadOnly = canReadSharedFinance(user) && !canEditFinance(user);
+  const visibleSections = menuItems.filter(section => !sectionMode[section.category] || canShowModality(sectionMode[section.category])).map(section => ({ ...section, items: section.items.filter(item => item.finance ? canEditFinance(user) : canShow(item.visibilityPage||item.path)) }))
     .filter(section => section.items.length > 0);
 
   return (
@@ -219,6 +220,18 @@ export default function InternalNav({ currentPage, onClose, isAdmin, user }) {
                 <span className="flex-1">Base de Conhecimento</span>
               </Link>
             </div>
+          </div>
+        )}
+        {financeReadOnly && (
+          <div className="mt-6 border-t border-[#1F222B] pt-4">
+            <Link
+              to={createPageUrl('FinanceiroConsulta')}
+              onClick={onClose}
+              className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-[#B8BDC7] hover:text-[#F5F7FA] hover:bg-[#1F222B] transition-colors"
+            >
+              <Wallet className="w-4 h-4" />
+              <span className="flex-1">Financeiro<span className="block text-xs">Somente leitura</span></span>
+            </Link>
           </div>
         )}
       </nav>
